@@ -1,4 +1,5 @@
 'use client';
+import { ehPainel } from '@/lib/rotas';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -19,6 +20,6 @@ export default function CtaTopo() {
   }, [caminho]);
 
   // sem "Realizar pedido" onde não faz sentido: cardápio (já é o pedido), login, painel e app do entregador
-  if (['/cardapio', '/entregador', '/admin', '/login'].some(r => caminho === r || caminho.startsWith(r + '/'))) return null;
+  if (ehPainel(caminho) || ['/cardapio', '/entregador', '/login'].some(r => caminho === r || caminho.startsWith(r + '/'))) return null;
   return <Link ref={ref} className="btn btn-p topo-cta" href="/cardapio">Realizar pedido</Link>;
 }

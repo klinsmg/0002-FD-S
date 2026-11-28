@@ -3,7 +3,8 @@ import { redirect } from 'next/navigation';
 import { usuarioAtual } from '@/lib/supabase/server';
 import { ERROS, LIMITE_ENDERECOS, cep } from '@/lib/conta';
 import CamposEndereco from '@/components/CamposEndereco';
-import { salvarPerfil, sair } from '../actions';
+import { salvarPerfil, sair, trocarModo } from '../actions';
+import { ENTRAR, areaDaRole } from '@/lib/rotas';
 import { createAddress, deleteAddress, setDefaultAddress, updateAddress } from '../enderecos/actions';
 import Confirmar from '@/components/Confirmar';
 import BotaoEnviar from '@/components/BotaoEnviar';
@@ -18,12 +19,14 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
 
   // Filtra pelo dono: o RLS deixa o admin ler todos, e aqui é a área pessoal.
   const [{ data: perfil }, { data: lista }] = await Promise.all([
-    supabase.from('profiles').select('full_name, phone').eq('id', user.id).maybeSingle(),
+    supabase.from('profiles').select('full_name, phone, role, admin_mode').eq('id', user.id).maybeSingle(),
     supabase.from('addresses').select('*').eq('user_id', user.id).order('is_default', { ascending: false }).order('created_at'),
   ]);
   const atual = lista?.find(a => a.id === editar);
   const cheio = !atual && (lista?.length ?? 0) >= LIMITE_ENDERECOS; // editar continua liberado no limite
   const provedor = user.app_metadata?.provider === 'google' ? 'Google' : String(user.app_metadata?.provider ?? 'e-mail');
+  const admin = !!areaDaRole(perfil?.role); // só admins (Loja e Dev) veem o seletor de modo
+  const avancado = perfil?.admin_mode !== 'cliente';
   const msg = (s: string) => (secao === s && erro && ERROS[erro] ? <p className="nota" role="alert">{ERROS[erro]}</p> : null);
 
   return (
@@ -34,7 +37,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
       </header>
       <div className="wrap conta-caixa">
         <nav className="conta-ancoras" aria-label="Seções">
-          <a href="#perfil">Perfil</a><a href="#enderecos">Endereços</a><a href="#seguranca">Segurança</a>
+          <a href="#perfil">Perfil</a><a href="#enderecos">Endereços</a><a href="#seguranca">Segurança</a>{admin && <a href="#modo">Modo</a>}
         </nav>
 
         <section id="perfil" aria-labelledby="t-perfil">
@@ -102,6 +105,24 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           <p className="nota">Você entra com a sua conta {provedor}; a senha fica com eles e nunca passa por aqui.</p>
           <form action={sair}><button type="submit" className="btn btn-o">Sair da conta</button></form>
         </section>
+
+        {admin && (
+          <section id="modo" aria-labelledby="t-modo">
+            <h2 className="conta-tit" id="t-modo">Modo de uso</h2>
+            {msg('modo')}
+            <form action={trocarModo} className="modo-troca">
+              <input type="hidden" name="modo" value={avancado ? 'cliente' : 'avancado'} />
+              <span className="modo-atual" aria-hidden="true">
+                {avancado
+                  ? <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" /><path d="M9 12l2 2 4-4" /></svg>
+                  : <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>}
+              </span>
+              <span><b>{avancado ? 'MODO AVANÇADO' : 'MODO CLIENTE'}</b><br /><small className="nota">{avancado ? 'Ferramentas do painel liberadas conforme o seu perfil.' : 'Você vê o site como um cliente; o painel fica fechado.'}</small></span>
+              <BotaoEnviar pendente="Trocando…">{avancado ? 'Usar Modo Cliente' : 'Usar Modo Avançado'}</BotaoEnviar>
+            </form>
+            {avancado && <p className="nota"><a href={ENTRAR}>Abrir o painel</a></p>}
+          </section>
+        )}
       </div>
     </main>
   );

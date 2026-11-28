@@ -55,15 +55,6 @@ test('horários: junta dias seguidos iguais, como no site', () => {
   assert.deepEqual(agruparHorarios([]), []);
 });
 
-test('área Dev: só os e-mails da lista; lista vazia = todo admin (ninguém trancado fora)', async () => {
-  const { ehDev } = await import('../../lib/regras.ts');
-  assert.equal(ehDev('dev@x.com', ' Dev@X.com , outro@y.com'), true);
-  assert.equal(ehDev('dono@loja.com', 'dev@x.com'), false);
-  assert.equal(ehDev(null, 'dev@x.com'), false);
-  assert.equal(ehDev('qualquer@a.com', ''), true);
-  assert.equal(ehDev('qualquer@a.com', ' , '), true);
-});
-
 test('SEO: horário do banco vira OpeningHoursSpecification agrupado; fechado fica de fora', async () => {
   const { horariosSchema } = await import('../../lib/regras.ts');
   const h = (weekday, o, c, closed = false) => ({ weekday, opens_at: o, closes_at: c, closed });

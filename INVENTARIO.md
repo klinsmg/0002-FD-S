@@ -37,20 +37,20 @@ entregador dá baixa no app dele) / Cancelado.
 | Entrar / 2FA | `entrar`, `verificarCodigo` | Senha (limite de tentativas) e código TOTP (limite de tentativas) |
 | Ativar 2FA | `gerarTotp`, `confirmarTotp` | Cadastra o autenticador (QR) |
 | Recuperar senha | `enviarLinkSenha`, `abrirLinkSenha`, `salvarSenha` | Link por e-mail (com limite), sessão de recuperação, nova senha (≥ 12) |
-| Quadro da loja ao vivo | `/admin/loja`, `moverPedido`, `AlertaPedidos` | Colunas Novo → Em preparo → Pronto → Saiu → Encerrados; alerta sonoro de pedido novo |
+| Quadro da loja ao vivo | `{painel}/loja`, `moverPedido`, `AlertaPedidos` | Colunas Novo → Em preparo → Pronto → Saiu → Encerrados; alerta sonoro de pedido novo |
 | Saiu para entrega | `despacharPedido` (`dispatch_order`) | Escolhe o entregador no cartão do pedido Pronto |
 | Entregadores | `salvarEntregador` (`admin_set_courier`) | Libera/desativa pelo e-mail da conta Google, em Configurações |
-| Detalhe do pedido | `/admin/pedidos/[id]`, `atualizarPedido` | Status (só próximos válidos), forma de pagamento, observações |
+| Detalhe do pedido | `{painel}/pedidos/[id]`, `atualizarPedido` | Status (só próximos válidos), forma de pagamento, observações |
 | Taxa de entrega e desconto | `definirValores` | Recalcula o total no banco (só pedido aberto) |
-| Imprimir pedido | `/admin/imprimir/[id]` | Via térmica com impressão automática |
-| Lista de pedidos | `/admin/pedidos` | Paginada |
-| Painel (KPIs) | `/admin` | Faturamento, pedidos, ticket, gráfico de 7 dias, top 3, situação |
+| Imprimir pedido | `{painel}/imprimir/[id]` | Via térmica com impressão automática |
+| Lista de pedidos | `{painel}/pedidos` | Paginada |
+| Painel (KPIs) | `{painel}` | Faturamento, pedidos, ticket, gráfico de 7 dias, top 3, situação |
 | Produtos | `salvarProduto`, `alternarProduto`, `excluirProduto` | CRUD com busca instantânea e formulário recolhido |
 | Categorias | `salvarCategoria`, `alternarCategoria`, `excluirCategoria` | CRUD (só exclui vazia), busca instantânea |
-| Relatórios e CSV | `/admin/relatorios`, `/admin/relatorios/export` | Diário, mensal, mais vendidos, avaliações; CSV protegido contra injeção de fórmula |
+| Relatórios e CSV | `{painel}/relatorios`, `{painel}/relatorios/export` | Diário, mensal, mais vendidos, avaliações; CSV protegido contra injeção de fórmula |
 | Horário de funcionamento | `salvarHorarios` | Edita os 7 dias; o site é regerado na hora |
-| Auditoria | `/admin/auditoria` | Linha do tempo dos pedidos e tentativas barradas |
-| Sair | `POST /admin/logout` | Encerra a sessão (só POST) |
+| Auditoria | `/br4t5v0/auditoria` | Linha do tempo dos pedidos e tentativas barradas |
+| Sair | `POST /3ntr4r/sair` | Encerra a sessão (só POST) |
 
 ### Entregador (Google + liberado pelo admin)
 | Função | Onde | O que faz |
@@ -92,27 +92,33 @@ entregador dá baixa no app dele) / Cancelado.
 | `/conta/configuracoes` | Cliente | Perfil e endereços |
 | `/conta/enderecos` | Cliente | Endereços (atalho) |
 | `/conta/seguranca` | Cliente | Sessão e conta |
-| `/admin/login`, `/admin/login/2fa` | Admin (antes do 2FA) | Senha e código |
-| `/admin/seguranca` | Admin (aal1) | Ativar 2FA |
-| `/admin/senha` | Público com link de recuperação | Trocar a senha do admin |
-| `/admin/loja` | Admin (aal2) | Quadro da loja ao vivo |
-| `/admin/pedidos`, `/admin/pedidos/[id]` | Admin (aal2) | Lista e detalhe |
-| `/admin` | Admin (aal2) | Painel de KPIs |
-| `/admin/produtos`, `/admin/categorias` | Admin (aal2) | Catálogo |
-| `/admin/relatorios` | Admin (aal2) | Relatórios |
-| `/admin/auditoria` | Admin (aal2) | Auditoria |
-| `/admin/configuracoes` | Admin (aal2) | Conta, 2FA, horários, entregadores |
+| `/3ntr4r`, `/3ntr4r/2fa` | Loja/Dev (antes do 2FA); cliente logado = 404 | Senha e código (todo login) |
+| `/3ntr4r/recuperar` | Loja/Dev (aal1) | Código de recuperação (uso único): remove o 2FA perdido e leva ao cadastro |
+| `/3ntr4r/seguranca` | Loja/Dev (aal1) | Cadastro obrigatório do 2FA + 10 códigos de recuperação |
+| `/3ntr4r/senha` | Público com link de recuperação | Trocar a senha do admin |
+| `{painel}/loja` | Loja/Dev (aal2) | Quadro da loja ao vivo |
+| `{painel}/pedidos`, `{painel}/pedidos/[id]` | Loja/Dev (aal2) | Lista e detalhe |
+| `{painel}` | Loja/Dev (aal2) | Painel de KPIs |
+| `{painel}/produtos`, `{painel}/categorias` | Loja/Dev (aal2) | Catálogo |
+| `{painel}/relatorios` | Loja/Dev (aal2) | Relatórios |
+| `/br4t5v0/auditoria` | Dev (aal2 + confirmação 2FA de risco) | Acessos ao painel/2FA, linha do tempo, tentativas barradas |
+| `/br4t5v0`, `/br4t5v0/seguranca`, `/br4t5v0/confirmar` | Dev (aal2) | Área Dev; códigos de recuperação e redefinir 2FA (risco); confirmação 2FA |
+| `/conta/configuracoes#modo` | Loja/Dev | Modo Avançado / Modo Cliente |
+| `{painel}/configuracoes` | Loja/Dev (aal2) | Conta, 2FA, horários, entregadores |
 | `/entregador`, `/entregador/[id]` | Entregador (login se não logado) | Entregas e baixa |
-| `/admin/imprimir/[id]` | Admin (aal2) | Impressão térmica |
-| qualquer outra | Público | 404 |
+| `{painel}/imprimir/[id]` | Loja/Dev (aal2) | Impressão térmica |
+| `/admin` e qualquer outra | Público | 404 |
+
+`{painel}` = `/c113nt3` (Admin Loja) ou `/br4t5v0` (Admin Dev: as telas da loja pedem confirmação 2FA). Caminhos em `lib/rotas.ts`.
+Quem não tem a role da rota (deslogado, cliente, outra role, Modo Cliente) recebe o 404 genérico, registrado em `admin_audit`.
 
 ## 3. Endpoints de API
 | Método | Rota | Autenticação | Finalidade |
 |---|---|---|---|
 | GET | `/api/sessao` | Nenhuma (responde "não logado") | Cabeçalho pergunta se há sessão (só o primeiro nome) |
 | GET | `/api/enderecos` | Sessão do cliente (vazio sem sessão) | Nome e endereços salvos para o carrinho |
-| GET | `/admin/relatorios/export?tipo=diario\|mensal\|produtos` | Admin com aal2 + senha | CSV dos relatórios |
-| POST | `/admin/logout` | Sessão | Sair do painel |
+| GET | `{painel}/relatorios/export?tipo=diario\|mensal\|produtos` | Loja/Dev com aal2 + senha | CSV dos relatórios |
+| POST | `/3ntr4r/sair` | Sessão | Sair do painel |
 | GET | `/auth/callback?code=` | Código OAuth/PKCE | Troca o código pela sessão; destino de lista fixa |
 | GET | `/llms.txt`, `/llms-full.txt`, `/ai.txt`, `/alt.txt` | Nenhuma | Texto estático |
 | POST | Server Actions (seção 1) | Conforme o perfil (verificado na ação e no banco) | Formulários e ações do site (mesma origem) |

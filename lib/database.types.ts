@@ -69,6 +69,18 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_stepup: {
+        Row: { created_at: string; expires_at: string; id: number; scope: string; session_id: string; user_id: string }
+        Insert: { created_at?: string; expires_at: string; id?: never; scope: string; session_id: string; user_id: string }
+        Update: { created_at?: string; expires_at?: string; id?: never; scope?: string; session_id?: string; user_id?: string }
+        Relationships: []
+      }
+      admin_audit: {
+        Row: { created_at: string; detail: Json | null; event: string; id: number; ip: string | null; route: string | null; user_id: string | null }
+        Insert: { created_at?: string; detail?: Json | null; event: string; id?: never; ip?: string | null; route?: string | null; user_id?: string | null }
+        Update: { created_at?: string; detail?: Json | null; event?: string; id?: never; ip?: string | null; route?: string | null; user_id?: string | null }
+        Relationships: []
+      }
       addresses: {
         Row: {
           city: string
@@ -607,6 +619,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          admin_mode: string
           created_at: string
           full_name: string | null
           id: string
@@ -808,6 +821,14 @@ export type Database = {
       }
     }
     Functions: {
+      audit_log: { Args: { p_detail: Json; p_event: string; p_ip: string; p_route: string; p_user: string }; Returns: undefined }
+      is_dev: { Args: never; Returns: boolean }
+      mfa_code_once: { Args: { p_hash: string; p_user: string }; Returns: boolean }
+      mfa_recovery_left: { Args: { p_user: string }; Returns: number }
+      mfa_recovery_set: { Args: { p_hashes: string[]; p_user: string }; Returns: number }
+      mfa_recovery_use: { Args: { p_hash: string; p_user: string }; Returns: boolean }
+      set_admin_mode: { Args: { p_mode: string }; Returns: string }
+      stepup_grant: { Args: { p_minutes: number; p_scope: string; p_session: string; p_user: string }; Returns: string }
       access_check: {
         Args: {
           p_action: string
@@ -924,7 +945,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "customer" | "admin"
+      app_role: "customer" | "admin" | "dev"
       doneness_level: "rare" | "medium" | "well_done"
       extra_type: "sauce" | "addon" | "complement"
       order_status:
@@ -1065,7 +1086,7 @@ export const Constants = {
   },
   public: {
     Enums: {
-      app_role: ["customer", "admin"],
+      app_role: ["customer", "admin", "dev"],
       doneness_level: ["rare", "medium", "well_done"],
       extra_type: ["sauce", "addon", "complement"],
       order_status: [

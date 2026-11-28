@@ -1,8 +1,9 @@
 'use client';
+import { ENTRAR } from '@/lib/rotas';
 import { useEffect, useState } from 'react';
-import { abrirLinkSenha, enviarLinkSenha, salvarSenha } from '@/app/admin/senha/actions';
+import { abrirLinkSenha, enviarLinkSenha, salvarSenha } from '@/app/3ntr4r/senha/actions';
 
-// /admin/senha: (1) sem link de recuperação na URL -> pede o e-mail e envia o link; (2) com o link (hash #access_token ou ?code) -> define a nova senha.
+// ENTRAR/senha: (1) sem link de recuperação na URL -> pede o e-mail e envia o link; (2) com o link (hash #access_token ou ?code) -> define a nova senha.
 export default function DefinirSenha() {
   const [fase, setFase] = useState<'carregando' | 'email' | 'senha' | 'enviado'>('carregando');
   const [email, setEmail] = useState('');
@@ -17,7 +18,7 @@ export default function DefinirSenha() {
       const ok = hash.get('access_token') || code
         ? await abrirLinkSenha({ code: code ?? undefined, access_token: hash.get('access_token') ?? undefined, refresh_token: hash.get('refresh_token') ?? undefined })
         : false;
-      if (ok) history.replaceState(null, '', '/admin/senha'); // tira o token da barra de endereço
+      if (ok) history.replaceState(null, '', `${ENTRAR}/senha`); // tira o token da barra de endereço
       else if (hash.get('access_token') || code) setErro('Link inválido ou expirado. Peça um novo.');
       setFase(ok ? 'senha' : 'email');
     })();
@@ -35,7 +36,7 @@ export default function DefinirSenha() {
     e.preventDefault();
     if (senha.length < 12) { setErro('Use pelo menos 12 caracteres.'); return; }
     setOcupado(true); setErro('');
-    const r = await salvarSenha(senha); // certo: o servidor redireciona para /admin (o guarda leva ao 2FA)
+    const r = await salvarSenha(senha); // certo: o servidor redireciona para o login do painel
     setOcupado(false);
     setErro(r.erro);
   }

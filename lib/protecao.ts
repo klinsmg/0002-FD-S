@@ -17,7 +17,29 @@ export async function ipDaRequisicao() {
   return (h.get('x-real-ip') ?? h.get('x-forwarded-for')?.split(',')[0] ?? '').trim().slice(0, 64) || null;
 }
 
-export async function permitir(acao: 'pedido' | 'login_admin' | 'codigo_2fa'): Promise<boolean> {
+const dispDoCookie = async () => { const v = (await cookies()).get(COOKIE_DISP)?.value ?? ''; return UUID.test(v) ? v : ''; };
+
+// Log de auditoria do painel (tabela admin_audit, só o Dev lê). Nunca grava código, segredo ou senha.
+export type EventoAuditoria = 'acesso_negado' | 'login_ok' | 'login_falha' | 'mfa_ok' | 'mfa_falha' | 'mfa_reuso' | 'mfa_cadastro'
+  | 'mfa_redefinido' | 'mfa_recuperacao' | 'stepup_ok' | 'stepup_falha' | 'modo';
+export async function auditar(evento: EventoAuditoria, o: { user?: string | null; rota?: string; detalhe?: Record<string, unknown> } = {}) {
+  const servico = clienteServico();
+  if (!servico) return;
+  const { error } = await servico.rpc('audit_log', { p_user: (o.user ?? null) as unknown as string, p_event: evento, p_route: (o.rota ?? null) as unknown as string, p_ip: (await ipDaRequisicao()) ?? '', p_detail: (o.detalhe ?? null) as never });
+  if (error) console.error('[auditoria] falhou', evento, error.message);
+}
+
+// Acesso negado a uma rota do painel (página: não grava cookie). O limite 'painel' segura enxurrada: depois dele,
+// as tentativas seguem em 404, mas deixam de ser gravadas uma a uma.
+export async function registrarNegado(rota: string, user: string | null) {
+  const servico = clienteServico();
+  if (!servico) return;
+  const ip = await ipDaRequisicao();
+  const { data } = await servico.rpc('access_check', { p_action: 'painel', p_ip: ip ?? '', p_device: await dispDoCookie(), p_user: user as unknown as string });
+  if (data !== false) await auditar('acesso_negado', { user, rota: rota.split('?')[0] });
+}
+
+export async function permitir(acao: 'pedido' | 'login_admin' | 'codigo_2fa' | 'stepup'): Promise<boolean> {
   const ip = await ipDaRequisicao();
   const jar = await cookies();
   let disp = jar.get(COOKIE_DISP)?.value ?? '';

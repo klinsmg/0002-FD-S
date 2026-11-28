@@ -57,13 +57,6 @@ export function agruparHorarios(linhas: Horario[]): [string, string][] {
   });
 }
 
-// Área Dev do painel (auditoria): só os e-mails de ADMIN_DEV_EMAILS
-// (separados por vírgula). Sem a variável, todo admin é Dev — assim ninguém fica trancado fora antes de configurar.
-export function ehDev(email: string | null | undefined, lista = process.env.ADMIN_DEV_EMAILS ?? '') {
-  const devs = lista.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-  return !devs.length || (!!email && devs.includes(email.trim().toLowerCase()));
-}
-
 // ---------- SEO: horário do banco no formato schema.org (OpeningHoursSpecification) ----------
 // Dias com o mesmo horário viram uma linha; fechado não entra (schema.org: ausência = fechado).
 const DIAS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

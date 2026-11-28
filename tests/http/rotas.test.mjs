@@ -1,5 +1,5 @@
 // Testes HTTP das rotas contra o servidor LOCAL (next start). Só GETs de visitante e requisições recusadas antes do banco:
-// nenhum teste escreve dados. Uso: suba `npx next start -p 3100` e rode `npm run test:http` (TEST_BASE muda o endereço).
+// nenhum teste escreve dados (só o registro de acesso negado, na auditoria do painel). Uso: suba `npx next start -p 3100` e rode `npm run test:http` (TEST_BASE muda o endereço).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -17,7 +17,7 @@ async function redirecionaPara(p, destino) {
 }
 
 test('páginas públicas respondem 200', { skip: !online && 'servidor local fora do ar' }, async t => {
-  for (const p of ['/', '/cardapio', '/contato', '/login', '/entregador', '/entregador.webmanifest', '/admin/login', '/politica-de-privacidade', '/termos-de-uso', '/politica-de-cookies', '/llms.txt', '/robots.txt', '/sitemap.xml']) {
+  for (const p of ['/', '/cardapio', '/contato', '/login', '/entregador', '/entregador.webmanifest', '/3ntr4r', '/3ntr4r/senha', '/politica-de-privacidade', '/termos-de-uso', '/politica-de-cookies', '/llms.txt', '/robots.txt', '/sitemap.xml']) {
     await t.test(p, async () => assert.equal((await get(p)).status, 200));
   }
 });
@@ -28,19 +28,40 @@ test('áreas logadas mandam para o login (sem vazar conteúdo)', { skip: !online
   await redirecionaPara('/conta', '/login');
   await redirecionaPara('/conta/pedidos', '/login');
   await redirecionaPara(`/pedido/${UUID0}`, '/login');
-  await redirecionaPara('/admin', '/admin/login');
-  await redirecionaPara('/admin/loja', '/admin/login');
-  await redirecionaPara('/admin/configuracoes', '/admin/login');
-  await redirecionaPara('/admin/auditoria', '/admin/login');
-  await redirecionaPara(`/admin/imprimir/${UUID0}`, '/admin/login');
   await redirecionaPara(`/entregador/${UUID0}`, '/entregador');
+});
+
+// Painel: as rotas só existem para a role certa. Deslogado (e cliente, e a role de outra área) recebe o MESMO 404 genérico
+// de qualquer página inexistente, sem redirecionar para o login (não revela que a rota existe). /admin morreu: 404.
+test('painel: /admin e as rotas novas respondem 404 genérico para quem não tem acesso', { skip: !online }, async t => {
+  const pagina404 = await (await get('/nao-existe-xyz')).text();
+  const marca = (pagina404.match(/<title>([^<]*)<\/title>/) ?? [])[1];
+  for (const p of ['/admin', '/admin/login', '/admin/loja', '/admin/configuracoes', '/admin/auditoria', '/admin/relatorios/export?tipo=diario',
+    '/c113nt3', '/c113nt3/loja', '/c113nt3/pedidos', `/c113nt3/imprimir/${UUID0}`, '/c113nt3/relatorios/export?tipo=diario',
+    '/br4t5v0', '/br4t5v0/auditoria', '/br4t5v0/seguranca', '/br4t5v0/confirmar', '/br4t5v0/loja', '/c113nt3/auditoria']) {
+    await t.test(p, async () => {
+      const r = await get(p);
+      assert.equal(r.status, 404, p);
+      assert.equal(r.headers.get('location'), null, `${p} não pode redirecionar`);
+      if (p.includes('/export')) return; // rota de arquivo: só o 404, sem página
+      // a própria URL pedida aparece (canonical/og:url, como em qualquer 404); fora ela, nenhuma rota do painel
+      const html = (await r.text()).replace(/<script[\s\S]*?<\/script>/g, '').split(p).join('');
+      assert.ok(!/3ntr4r|c113nt3|br4t5v0/.test(html), `${p} não pode citar as rotas`);
+      if (marca) assert.ok(html.includes(`<title>${marca}</title>`), `${p} deveria ser a página 404 comum`);
+    });
+  }
+});
+
+test('painel: telas de 2FA sem login mandam ao login do painel', { skip: !online }, async () => {
+  await redirecionaPara('/3ntr4r/2fa', '/3ntr4r');
+  await redirecionaPara('/3ntr4r/seguranca', '/3ntr4r');
+  await redirecionaPara('/3ntr4r/recuperar', '/3ntr4r');
 });
 
 test('APIs para visitante', { skip: !online }, async () => {
   assert.deepEqual(await (await get('/api/sessao')).json(), { logado: false, nome: null });
   assert.deepEqual(await (await get('/api/enderecos')).json(), { nome: null, enderecos: [] });
-  assert.equal((await get('/admin/relatorios/export?tipo=diario')).status, 401);
-  assert.equal((await get('/admin/logout')).status, 405, 'logout só por POST');
+  assert.equal((await get('/3ntr4r/sair')).status, 405, 'sair do painel só por POST');
 });
 
 test('cabeçalhos de segurança', { skip: !online }, async () => {

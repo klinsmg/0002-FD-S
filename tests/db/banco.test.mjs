@@ -3,6 +3,9 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+// mesmo hash de lib/mfa.ts (sal = id do usuário)
+const hashCod = (u, c) => createHash('sha256').update(`${u}:${c.toUpperCase().replace(/[^0-9A-Z]/g, '')}`).digest('hex');
 // migrações do projeto, aplicadas em ordem num Postgres em memória (PGlite): nada toca o banco real
 const DIR = fileURLToPath(new URL('../../supabase/migrations/', import.meta.url));
 const db = new PGlite(); let ok = 0, f = 0;
@@ -605,4 +608,105 @@ console.log('23) Sem rastreamento (022): GPS, rotas, Google e restaurantes remov
   check('entregas e entregadores continuam', (await n('select count(*) n from public.deliveries')) > 0 && (await n('select count(*) n from public.couriers')) > 0);
   check('pedidos e linha do tempo continuam', (await n('select count(*) n from public.orders')) > 10 && (await n('select count(*) n from public.order_events')) > 0);
 }
+console.log('24) Loja x Dev no banco, Modo Cliente, confirmação 2FA, anti-reuso, recuperação e auditoria (023)');
+{
+  await su();
+  // a seção 22 reaplicou a 019 (is_admin antigo): reverter e reaplicar a 023 deixa o banco no estado atual
+  const D23 = fileURLToPath(new URL('../../supabase/rollback/023_down.sql', import.meta.url));
+  check('rollback 023 aplica', !(await erro(() => db.exec(readFileSync(D23, 'utf8')))));
+  check('023 reaplica depois do rollback', !(await erro(() => db.exec(readFileSync(DIR + '023_papeis_2fa.sql', 'utf8')))));
+  check('023 reaplica de novo (idempotente)', !(await erro(() => db.exec(readFileSync(DIR + '023_papeis_2fa.sql', 'utf8')))));
+  const LJ = P(70), DV = P(71), CU = P(72), S1 = '00000000-0000-0000-0000-0000000000a1', S2 = '00000000-0000-0000-0000-0000000000a2';
+  await db.query(`insert into auth.users (id, email) values ($1,'loja@x.com'),($2,'dev@x.com'),($3,'cli@x.com')`, [LJ, DV, CU]);
+  await db.query(`update public.profiles set role='admin' where id=$1`, [LJ]);
+  await db.query(`update public.profiles set role='dev' where id=$1`, [DV]);
+  // sessão com aal e session_id (como o JWT do Supabase)
+  const sess = async (sub, aal = 'aal2', sid = S1) => { await db.exec('reset role'); await db.exec('set role authenticated'); await db.query("select set_config('request.jwt.claim.sub',$1,false)", [sub]); await db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({ role: 'authenticated', sub, aal, session_id: sid })]); };
+  const fn = async f => (await q(`select public.${f}() v`))[0].v;
+  const pedidos = () => n('select count(*) n from public.orders');
+
+  await sess(LJ);
+  check('Loja (aal2): acesso à loja, sem área Dev', (await fn('is_admin')) === true && (await fn('is_dev')) === false && (await pedidos()) > 0);
+  check('Loja NÃO lê a auditoria do painel', (await n('select count(*) n from public.admin_audit')) === 0);
+  await sess(LJ, 'aal1');
+  check('Loja só com senha (aal1): nada', (await fn('is_admin')) === false);
+  await sess(CU);
+  check('cliente: nem loja nem Dev', (await fn('is_admin')) === false && (await fn('is_dev')) === false && (await pedidos()) === 0);
+  check('cliente NÃO troca o modo', /forbidden/.test((await erro(() => q(`select public.set_admin_mode('avancado')`))) ?? ''));
+
+  await sess(DV, 'aal1');
+  check('Dev só com senha (aal1): bloqueado', (await fn('is_dev')) === false && (await fn('is_admin')) === false);
+  await sess(DV);
+  check('Dev com 2FA: área Dev liberada, loja ainda NÃO (falta a confirmação)', (await fn('is_dev')) === true && (await fn('is_admin')) === false && (await pedidos()) === 0);
+  check('Dev NÃO grava a própria confirmação pela API', !!(await erro(() => q(`select public.stepup_grant($1,$2,'loja',30)`, [DV, S1]))) && !!(await erro(() => q(`insert into public.admin_stepup (user_id, session_id, scope, expires_at) values ($1,$2,'loja', now() + interval '1 hour')`, [DV, S1]))));
+  await su();
+  await q(`select public.stepup_grant($1,$2,'loja',30)`, [DV, S1]);
+  await sess(DV);
+  check('Dev com confirmação nesta sessão: loja liberada', (await fn('is_admin')) === true && (await pedidos()) > 0);
+  check('Dev vê só as próprias confirmações', (await n('select count(*) n from public.admin_stepup')) === 1);
+  await sess(DV, 'aal2', S2);
+  check('confirmação de OUTRA sessão não vale', (await fn('is_admin')) === false);
+  await su();
+  await q(`update public.admin_stepup set expires_at = now() - interval '1 second' where user_id=$1`, [DV]);
+  await sess(DV);
+  check('confirmação vencida não vale', (await fn('is_admin')) === false);
+  await su();
+  await q(`select public.stepup_grant($1,$2,'risco',5)`, [DV, S1]);
+  await sess(DV);
+  check('confirmação de risco também abre a loja', (await fn('is_admin')) === true);
+
+  // auditoria: só o servidor grava; só o Dev lê
+  await su();
+  await q(`select public.audit_log($1,'acesso_negado','/br4t5v0','203.0.113.9',null)`, [LJ]);
+  await sess(DV);
+  check('Dev lê a auditoria do painel', (await n('select count(*) n from public.admin_audit')) === 1);
+  check('ninguém grava auditoria pela API', !!(await erro(() => q(`select public.audit_log(null,'login_ok',null,null,null)`))) && !!(await erro(() => q(`insert into public.admin_audit (event) values ('login_ok')`))));
+  await su();
+  check('evento fora da lista é recusado', !!(await erro(() => q(`select public.audit_log(null,'qualquer',null,null,null)`))));
+
+  // Modo Avançado / Cliente: salvo no perfil, o banco obedece
+  await sess(LJ);
+  check('Loja troca para Modo Cliente', (await q(`select public.set_admin_mode('cliente') v`))[0].v === 'cliente');
+  check('Modo Cliente: sem poder de loja', (await fn('is_admin')) === false && (await pedidos()) === 0);
+  check('modo inválido recusado', !!(await erro(() => q(`select public.set_admin_mode('root')`))));
+  check('modo NÃO muda por update direto', (await afet(`update public.profiles set admin_mode='avancado' where id=$1`, [LJ])) === 0 || (await q('select admin_mode from public.profiles where id=$1', [LJ]))[0].admin_mode === 'cliente');
+  check('modo continua salvo (vale no próximo login)', (await q('select admin_mode from public.profiles where id=$1', [LJ]))[0].admin_mode === 'cliente');
+  await q(`select public.set_admin_mode('avancado')`);
+  check('volta ao Modo Avançado: loja de novo', (await fn('is_admin')) === true);
+  await sess(DV);
+  await q(`select public.set_admin_mode('cliente')`);
+  check('Dev em Modo Cliente: sem área Dev e sem loja', (await fn('is_dev')) === false && (await fn('is_admin')) === false);
+  await q(`select public.set_admin_mode('avancado')`);
+
+  // role alterada no banco vale na hora
+  await su();
+  await q(`update public.profiles set role='customer' where id=$1`, [LJ]);
+  await sess(LJ);
+  check('role rebaixada no banco: perde o acesso na mesma hora', (await fn('is_admin')) === false && (await pedidos()) === 0);
+  await su();
+  await q(`update public.profiles set role='admin' where id=$1`, [LJ]);
+  await sess(LJ);
+  check('role devolvida: acesso volta', (await fn('is_admin')) === true);
+
+  // anti-reuso do código TOTP e códigos de recuperação (só o servidor)
+  await su();
+  const H = c => hashCod(DV, c);
+  check('código TOTP: 1º uso passa', (await q('select public.mfa_code_once($1,$2) v', [DV, H('123456')]))[0].v === true);
+  check('código TOTP reutilizado é negado', (await q('select public.mfa_code_once($1,$2) v', [DV, H('123456')]))[0].v === false);
+  check('o mesmo código vale para outra pessoa (sal por usuário)', (await q('select public.mfa_code_once($1,$2) v', [LJ, hashCod(LJ, '123456')]))[0].v === true);
+  const cods = Array.from({ length: 10 }, (_, i) => `AAAAA-BBBB${i}`);
+  await q('select public.mfa_recovery_set($1,$2)', [DV, cods.map(H)]);
+  check('10 códigos de recuperação guardados só como hash', (await q('select public.mfa_recovery_left($1) v', [DV]))[0].v === 10 && (await n(`select count(*) n from public.mfa_recovery_codes where code_hash like 'AAAAA%'`)) === 0);
+  check('código de recuperação vale uma vez', (await q('select public.mfa_recovery_use($1,$2) v', [DV, H(cods[0])]))[0].v === true && (await q('select public.mfa_recovery_use($1,$2) v', [DV, H(cods[0])]))[0].v === false && (await q('select public.mfa_recovery_left($1) v', [DV]))[0].v === 9);
+  check('código de recuperação de outra pessoa não vale', (await q('select public.mfa_recovery_use($1,$2) v', [LJ, H(cods[1])]))[0].v === false);
+  check('quantidade errada de códigos é recusada', !!(await erro(() => q('select public.mfa_recovery_set($1,$2)', [DV, [H('x')]]))));
+  await sess(DV);
+  check('Dev NÃO chama as funções de 2FA pela API', !!(await erro(() => q('select public.mfa_code_once($1,$2)', [DV, H('654321')]))) && !!(await erro(() => q('select public.mfa_recovery_use($1,$2)', [DV, H(cods[2])]))) && !!(await erro(() => q('select * from public.mfa_recovery_codes'))));
+  await como('anon');
+  check('anônimo: nada de 2FA, auditoria ou modo', !!(await erro(() => q('select public.mfa_recovery_left($1)', [DV]))) && !!(await erro(() => q('select * from public.admin_audit'))) && !!(await erro(() => q(`select public.set_admin_mode('cliente')`))));
+  await su();
+  check("limites 'painel' e 'stepup' existem", (await q(`select public.access_check('painel','203.0.113.9','',null) a, public.access_check('stepup','203.0.113.9','',null) b`))[0].a === true);
+  await su();
+}
+
 console.log(`\nResultado: ${ok} ok, ${f} falhas`); process.exit(f ? 1 : 0);

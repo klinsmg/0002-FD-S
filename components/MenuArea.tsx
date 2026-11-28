@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 // Gravações (revalidatePath) descartam o pré-carregamento na hora; sem gravação, ele vale por até 5 min.
 export default function MenuArea({ itens, rotulo, completo = false, children }: { itens: readonly (readonly [string, string])[]; rotulo: string; completo?: boolean; children?: React.ReactNode }) {
   const atual = usePathname();
-  // a seção ativa é o item com o prefixo mais longo que casa com a URL (/admin/pedidos/123 -> Pedidos, não Painel)
+  // a seção ativa é o item com o prefixo mais longo que casa com a URL (/c113nt3/pedidos/123 -> Pedidos, não Painel)
   const ativo = itens.map(([, h]) => h).filter(h => atual === h || atual.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0];
   return (
     <nav className="area-menu" aria-label={rotulo}>

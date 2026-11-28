@@ -11,7 +11,7 @@ type Estado = 'ligando' | 'vivo' | 'caiu';
 // Cada aviso do banco faz router.refresh(): o servidor redesenha só os dados, sem recarregar nem piscar a tela.
 // Caiu? O cliente do Realtime reconecta sozinho; enquanto isso, um polling leve cobre (a cada `reserva` s).
 // Ao voltar (reconexão ou aba visível de novo), atualiza uma vez para pegar o que passou.
-export default function AoVivo({ topico, reserva = 30, alertaNovo = false, selo = true }: { topico: string; reserva?: number; alertaNovo?: boolean; selo?: boolean }) {
+export default function AoVivo({ topico, reserva = 30, alertaNovo = false, selo = true, lojaHref = '' }: { topico: string; reserva?: number; alertaNovo?: boolean; selo?: boolean; lojaHref?: string }) {
   const router = useRouter();
   const rota = usePathname();
   const rotaRef = useRef(rota);
@@ -36,7 +36,7 @@ export default function AoVivo({ topico, reserva = 30, alertaNovo = false, selo 
     const canal = rt.channel(topico, { config: { private: true } });
     canal
       .on('broadcast', { event: '*' }, ({ payload }) => {
-        if (alertaNovo && payload?.evento === 'novo' && rotaRef.current !== '/admin/loja') setNovos(n => [...n, Number(payload.numero)]);
+        if (alertaNovo && payload?.evento === 'novo' && rotaRef.current !== lojaHref) setNovos(n => [...n, Number(payload.numero)]);
         atualizar();
       })
       .subscribe(st => {
@@ -65,7 +65,7 @@ export default function AoVivo({ topico, reserva = 30, alertaNovo = false, selo 
       )}
       {novos.length > 0 && (
         <p className="aovivo-aviso" role="alert">
-          Novo pedido {novos.map(n => `#${n}`).join(', ')}! <Link href="/admin/loja" onClick={() => setNovos([])}>Ver na loja</Link>
+          Novo pedido {novos.map(n => `#${n}`).join(', ')}! <Link href={lojaHref} onClick={() => setNovos([])}>Ver na loja</Link>
           <button type="button" onClick={() => setNovos([])} aria-label="Fechar aviso">×</button>
         </p>
       )}

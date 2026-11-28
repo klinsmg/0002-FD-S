@@ -105,7 +105,6 @@ export async function createOrder(_: Estado, f: FormData): Promise<Estado> {
 
   revalidatePath('/conta');
   revalidatePath('/conta/pedidos');
-  revalidatePath('/admin/pedidos');
-  revalidatePath('/admin/relatorios');
+  revalidatePath('/[painel]', 'layout'); // painel (Loja e Dev): pedidos e relatórios
   redirect(`/pedido/${pedido.r_order_id}`);
 }

@@ -997,3 +997,9 @@ html.rv-on [data-reveal]{transition:opacity .6s cubic-bezier(.2,.7,.2,1),transfo
 .ent-resumo b{font-size:22px;font-variant-numeric:tabular-nums}
 .ent-resumo span{font-size:13px;color:var(--texto-fraco)}
 .ped-volta{color:#e0a23a;font-weight:700}
+
+/* Modo Avançado / Cliente (Configurações da conta, só admins) */
+.modo-troca { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.modo-atual { display: inline-flex; color: var(--destaque); }
+.codigos-rec { columns: 2; font-size: 1.05rem; letter-spacing: .04em; }
+.btn.desativado { opacity: .5; pointer-events: none; }
