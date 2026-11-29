@@ -24,7 +24,7 @@ export async function confirmarTotp(id: string, codigo: string): Promise<{ erro:
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: id, code: codigo });
   if (error) { await auditar('mfa_falha', { user: user.id, rota: `${ENTRAR}/seguranca`, detalhe: { cadastro: true } }); return { erro: 'Código inválido ou expirado.' }; }
   const codigos = await gerarRecuperacao(user.id);
-  if (area === 'dev') await gravarModoDev(user.id, 'avancado'); // 2FA acabou de ser confirmado
+  if (area === 'dev') await gravarModoDev(user.id, 'avancado', user.email); // 2FA acabou de ser confirmado
   await auditar('mfa_cadastro', { user: user.id, rota: `${ENTRAR}/seguranca`, detalhe: { recuperacao: !!codigos } });
   return { codigos: codigos ?? [], painel: PAINEL[area] };
 }

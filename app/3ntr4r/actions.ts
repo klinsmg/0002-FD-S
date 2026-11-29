@@ -1,6 +1,6 @@
 'use server';
 import { notFound, redirect } from 'next/navigation';
-import { adminLogado, destinoMfa } from '@/lib/admin';
+import { adminLogado, destinoMfa, roleEfetiva } from '@/lib/admin';
 import { createClient } from '@/lib/supabase/server';
 import { auditar, permitir } from '@/lib/protecao';
 import { gravarModoDev, verificarTotp, usarRecuperacao } from '@/lib/mfa';
@@ -19,7 +19,7 @@ export async function entrar(f: FormData) {
   if (error || !data.user) { await auditar('login_falha', { rota: ENTRAR }); redirect(`${ENTRAR}?erro=1`); }
 
   const { data: perfil } = await supabase.from('profiles').select('role').eq('id', data.user.id).maybeSingle();
-  const area = areaDaRole(perfil?.role);
+  const area = areaDaRole(roleEfetiva(perfil?.role, data.user.email));
   if (!area) {
     await supabase.auth.signOut();
     await auditar('login_falha', { user: data.user.id, rota: ENTRAR, detalhe: { motivo: 'sem_role' } });
@@ -43,7 +43,7 @@ export async function verificarCodigo(f: FormData) {
     redirect(`${ENTRAR}/2fa?erro=${r === 'reuso' ? 'reuso' : '1'}`);
   }
   await auditar('mfa_ok', { user: user.id, rota: `${ENTRAR}/2fa` });
-  if (area === 'dev') await gravarModoDev(user.id, 'avancado'); // login do painel com 2FA = Modo Avançado
+  if (area === 'dev') await gravarModoDev(user.id, 'avancado', user.email); // login do painel com 2FA = Modo Avançado
   redirect(PAINEL[area]);
 }
 

@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { ENTRAR, PAINEL, areaDaRole, areaDe, decidir, type Area } from '@/lib/rotas';
 import { registrarNegado } from '@/lib/protecao';
+import { ehDev } from '@/lib/regras';
 
 // regras puras (fluxo de status, endereço, centavos) vivem em lib/regras.ts, testadas em tests/unit
 export { STATUS_LISTA, proximos, podeIr, enderecoTexto, paraCentavos, doisDec, type Status } from '@/lib/regras';
@@ -28,9 +29,13 @@ const sessao = cache(async () => {
   const { data } = await supabase.auth.getClaims();
   const c = data?.claims;
   if (!c) return { supabase, c: null, perfil: null };
-  const { data: perfil } = await supabase.from('profiles').select('role, admin_mode').eq('id', c.sub).maybeSingle();
+  const { data: p } = await supabase.from('profiles').select('role, admin_mode').eq('id', c.sub).maybeSingle();
+  const perfil = p && { ...p, role: roleEfetiva(p.role, c.email) };
   return { supabase, c, perfil };
 });
+
+// role 'dev' do banco só vale com o e-mail em ADMIN_DEV_EMAILS; fora da lista, a conta é tratada como cliente (404 no painel)
+export const roleEfetiva = (role: string | null | undefined, email: string | null | undefined) => (role === 'dev' && !ehDev(email) ? null : role ?? null);
 
 // amr pode vir como texto ou como { method }
 export const temSenha = (m?: (string | { method: string })[]) => !!m?.some(x => (typeof x === 'string' ? x : x.method) === 'password');

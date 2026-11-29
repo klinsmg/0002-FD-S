@@ -69,3 +69,10 @@ export function horariosSchema(linhas: Horario[]) {
   }
   return [...grupos].map(([k, dias]) => { const [opens, closes] = k.split('|'); return { '@type': 'OpeningHoursSpecification', dayOfWeek: dias, opens, closes }; });
 }
+
+// Área Dev: além da role 'dev' no banco e do 2FA, o e-mail tem que estar em ADMIN_DEV_EMAILS (Vercel; separados por vírgula).
+// Fechado por padrão: sem a variável, ninguém é Dev (a Loja não depende disso).
+export function ehDev(email: string | null | undefined, lista = process.env.ADMIN_DEV_EMAILS ?? '') {
+  const devs = lista.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  return !!email && devs.includes(email.trim().toLowerCase());
+}

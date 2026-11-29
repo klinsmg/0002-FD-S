@@ -64,3 +64,13 @@ test('SEO: horário do banco vira OpeningHoursSpecification agrupado; fechado fi
     { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Saturday', 'Sunday'], opens: '18:00', closes: '01:00' },
   ]);
 });
+
+test('Dev só com o e-mail em ADMIN_DEV_EMAILS (fechado sem a variável)', async () => {
+  const { ehDev } = await import('../../lib/regras.ts');
+  assert.equal(ehDev('dev@x.com', ' Dev@X.com , outro@y.com'), true);
+  assert.equal(ehDev(' DEV@x.com ', 'dev@x.com'), true);
+  assert.equal(ehDev('dono@loja.com', 'dev@x.com'), false);
+  assert.equal(ehDev(null, 'dev@x.com'), false);
+  assert.equal(ehDev('qualquer@a.com', ''), false);
+  assert.equal(ehDev('qualquer@a.com', ' , '), false);
+});

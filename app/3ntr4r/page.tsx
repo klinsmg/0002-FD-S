@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
-import { temSenha } from '@/lib/admin';
+import { roleEfetiva, temSenha } from '@/lib/admin';
 import { usuarioAtual } from '@/lib/supabase/server';
 import { ENTRAR, PAINEL, areaDaRole } from '@/lib/rotas';
 import { entrar } from './actions';
@@ -14,7 +14,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   const { supabase, user } = await usuarioAtual();
   if (user) {
     const { data: perfil } = await supabase.from('profiles').select('role, admin_mode').eq('id', user.id).maybeSingle();
-    const area = areaDaRole(perfil?.role);
+    const area = areaDaRole(roleEfetiva(perfil?.role, user.email));
     if (!area) notFound();
     const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     // Dev em Modo Cliente entra de novo (senha + 2FA) para ligar o Avançado

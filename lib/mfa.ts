@@ -3,6 +3,7 @@ import { createHash, randomInt } from 'node:crypto';
 import type { createClient } from '@/lib/supabase/server';
 import { clienteServico } from '@/lib/supabase/servico';
 import { auditar } from '@/lib/protecao';
+import { ehDev } from '@/lib/regras';
 
 // 2FA do painel: o TOTP em si é do Supabase Auth (segredo guardado e criptografado por eles, em auth.mfa_factors).
 // Aqui ficam as camadas que o Supabase não tem: anti-reuso do código, códigos de recuperação (só hash) e auditoria.
@@ -65,7 +66,9 @@ export async function usarRecuperacao(uid: string, codigo: string): Promise<bool
 
 // Modo do Dev (migração 024): pela API o Dev só vai ao Modo Cliente; o Avançado é gravado aqui, pela chave do servidor,
 // e SÓ depois de um código 2FA novo (troca de modo ou login do painel). Sair do painel volta ao Cliente.
-export async function gravarModoDev(uid: string, modo: 'avancado' | 'cliente') {
+// O Avançado também exige o e-mail em ADMIN_DEV_EMAILS: fora da lista o banco nunca chega a dar is_dev() para a conta.
+export async function gravarModoDev(uid: string, modo: 'avancado' | 'cliente', email?: string | null) {
+  if (modo === 'avancado' && !ehDev(email)) return false;
   const r = await clienteServico()?.from('profiles').update({ admin_mode: modo }).eq('id', uid).eq('role', 'dev').select('id');
   if (!r || r.error || !r.data.length) return false; // não é Dev (ou falhou): nada muda
   await auditar('modo', { user: uid, detalhe: { modo, mfa: modo === 'avancado' } });

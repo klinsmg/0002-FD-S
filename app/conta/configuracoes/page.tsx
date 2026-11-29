@@ -4,7 +4,8 @@ import { usuarioAtual } from '@/lib/supabase/server';
 import { ERROS, LIMITE_ENDERECOS, cep } from '@/lib/conta';
 import CamposEndereco from '@/components/CamposEndereco';
 import { salvarPerfil, sair, trocarModo } from '../actions';
-import { ENTRAR, areaDaRole } from '@/lib/rotas';
+import { ENTRAR, funcoes } from '@/lib/rotas';
+import { ehDev } from '@/lib/regras';
 import { createAddress, deleteAddress, setDefaultAddress, updateAddress } from '../enderecos/actions';
 import Confirmar from '@/components/Confirmar';
 import BotaoEnviar from '@/components/BotaoEnviar';
@@ -25,9 +26,12 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
   const atual = lista?.find(a => a.id === editar);
   const cheio = !atual && (lista?.length ?? 0) >= LIMITE_ENDERECOS; // editar continua liberado no limite
   const provedor = user.app_metadata?.provider === 'google' ? 'Google' : String(user.app_metadata?.provider ?? 'e-mail');
-  const admin = !!areaDaRole(perfil?.role); // só admins (Loja e Dev) veem o seletor de modo
+  // Modo Dev completo: role 'dev' no banco + e-mail em ADMIN_DEV_EMAILS + 2FA ativo. Faltando qualquer um, a seção nem aparece.
+  const dev = perfil?.role === 'dev' && ehDev(user.email) && !!(await supabase.auth.mfa.listFactors()).data?.totp.some(t => t.status === 'verified');
+  const admin = perfil?.role === 'admin' || dev; // Loja e Dev veem o seletor de modo
   const avancado = perfil?.admin_mode !== 'cliente';
-  const pedeCodigo = perfil?.role === 'dev' && !avancado; // Dev ligando o Avançado: código 2FA na hora
+  const pedeCodigo = dev && !avancado; // Dev ligando o Modo Dev: código 2FA na hora
+  const nomeModo = avancado ? (dev ? 'MODO DEV COMPLETO' : 'MODO AVANÇADO') : 'MODO CLIENTE';
   const msg = (s: string) => (secao === s && erro && ERROS[erro] ? <p className="nota" role="alert">{ERROS[erro]}</p> : null);
 
   return (
@@ -118,17 +122,22 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
                   ? <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" /><path d="M9 12l2 2 4-4" /></svg>
                   : <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>}
               </span>
-              <span><b>{avancado ? 'MODO AVANÇADO' : 'MODO CLIENTE'}</b><br /><small className="nota">{avancado ? 'Ferramentas do painel liberadas conforme o seu perfil.' : 'Você vê o site como um cliente; o painel fica fechado.'}</small></span>
+              <span><b>{nomeModo}</b><br /><small className="nota">{avancado ? (dev ? 'Loja inteira e as ferramentas Dev (auditoria, segurança), com confirmação 2FA.' : 'Ferramentas do painel liberadas conforme o seu perfil.') : 'Você vê o site como um cliente; o painel fica fechado.'}</small></span>
               {pedeCodigo && (
                 <span className="modo-codigo">
                   <label htmlFor="m-cod">Código 2FA</label>
                   <input id="m-cod" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required placeholder="000000" />
                 </span>
               )}
-              <BotaoEnviar pendente={pedeCodigo ? 'Conferindo…' : 'Trocando…'}>{avancado ? 'Usar Modo Cliente' : pedeCodigo ? 'Confirmar e usar Modo Avançado' : 'Usar Modo Avançado'}</BotaoEnviar>
+              <BotaoEnviar pendente={pedeCodigo ? 'Conferindo…' : 'Trocando…'}>{avancado ? 'Usar Modo Cliente' : pedeCodigo ? 'Confirmar e usar Modo Dev' : 'Usar Modo Avançado'}</BotaoEnviar>
             </form>
-            {pedeCodigo && <p className="nota">Para ligar o Modo Avançado, digite o código do seu app autenticador. Ao sair do painel, você volta ao Modo Cliente.</p>}
-            {avancado && <p className="nota"><a href={ENTRAR}>Abrir o painel</a></p>}
+            {pedeCodigo && <p className="nota">Para ligar o Modo Dev completo, digite o código do seu app autenticador. Ao sair do painel, você volta ao Modo Cliente.</p>}
+            {avancado && !dev && <p className="nota"><a href={ENTRAR}>Abrir o painel</a></p>}
+            {avancado && dev && (
+              <ul className="canais">
+                {funcoes('dev').map(([t, h, d]) => <li key={h}><b><Link href={h}>{t}</Link></b><span>{d}</span></li>)}
+              </ul>
+            )}
           </section>
         )}
       </div>

@@ -6,6 +6,7 @@ import { limpa } from '@/lib/conta';
 import { auditar, permitir } from '@/lib/protecao';
 import { gravarModoDev, verificarTotp } from '@/lib/mfa';
 import { PAINEL } from '@/lib/rotas';
+import { ehDev } from '@/lib/regras';
 
 // Todas as ações: exigem sessão válida e usam o cliente do USUÁRIO (chave publishable + RLS), nunca a service role.
 // Além do RLS, cada escrita filtra por user_id.
@@ -41,13 +42,14 @@ export async function trocarModo(f: FormData) {
   const { data: perfil } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
   if (perfil?.role === 'dev' && modo === 'avancado') {
     const volta = (e: string) => redirect(`/conta/configuracoes?secao=modo&erro=${e}#modo`);
+    if (!ehDev(user.email)) volta('falha'); // fora de ADMIN_DEV_EMAILS: o Modo Dev não existe para esta conta
     const code = String(f.get('code') ?? '').replace(/\s/g, '');
     if (!/^\d{6}$/.test(code)) volta('codigo');
     if (!(await permitir('stepup'))) volta('bloqueado');
     const r = await verificarTotp(supabase, user.id, code, '/conta/configuracoes');
     if (r === 'sem_fator') volta('sem2fa');
     if (r !== 'ok') { if (r === 'invalido') await auditar('mfa_falha', { user: user.id, rota: '/conta/configuracoes', detalhe: { modo } }); volta(r === 'reuso' ? 'reuso' : 'codigo'); }
-    if (!(await gravarModoDev(user.id, 'avancado'))) volta('falha');
+    if (!(await gravarModoDev(user.id, 'avancado', user.email))) volta('falha');
     revalidatePath('/', 'layout');
     redirect(PAINEL.dev); // sessão sem senha (Google) cai no login do painel: senha + 2FA de novo
   }
