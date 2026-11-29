@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useId, useRef } from 'react';
+import { useState } from 'react';
 import CamposEndereco from '@/components/CamposEndereco';
 import BotaoEnviar from '@/components/BotaoEnviar';
+import FormModal from '@/components/FormModal';
 
 type Valores = Parameters<typeof CamposEndereco>[0]['v'];
 type Props = {
@@ -17,39 +18,25 @@ type Props = {
   className?: string;
 };
 
-// Botão que abre o formulário de endereço num pop-up (<dialog> nativo: foco preso, Esc fecha, fundo escurecido).
-// Os campos e a busca do CEP são os mesmos de sempre (CamposEndereco); quem salva é a Server Action, como antes.
-export default function EnderecoModal({ action, titulo, rotulo, enviar, v, id, padrao, aberto, erro, className = 'btn btn-p' }: Props) {
-  const dlg = useRef<HTMLDialogElement>(null);
-  const t = useId();
-  // abre com o cursor no CEP (ele preenche rua, bairro e cidade sozinho)
-  const abrir = () => { dlg.current?.showModal(); dlg.current?.querySelector<HTMLInputElement>('input[name="zip_code"]')?.focus(); };
-  useEffect(() => { if (aberto) abrir(); }, [aberto]);
-  // clicar no fundo escuro (fora da caixa) também fecha
-  const fora = (e: React.MouseEvent<HTMLDialogElement>) => {
-    const r = dlg.current?.getBoundingClientRect();
-    if (r && e.target === dlg.current && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dlg.current?.close();
-  };
-
+// Botão que abre o formulário de endereço num pop-up. Os campos e a busca do CEP são os mesmos de sempre (CamposEndereco);
+// quem salva é a Server Action, como antes. Abre com o cursor no CEP (ele preenche rua, bairro e cidade sozinho).
+export default function EnderecoModal({ action, titulo, rotulo, enviar, v, id, padrao, aberto = false, erro, className = 'btn btn-p' }: Props) {
+  const [abrir, setAbrir] = useState(aberto);
   return (
     <>
-      <button type="button" className={className} onClick={abrir}>{rotulo}</button>
-      <dialog ref={dlg} className="end-modal" aria-labelledby={t} onClick={fora}>
-        <div className="end-modal-cab">
-          <h3 className="conta-sub" id={t}>{titulo}</h3>
-          <button type="button" className="end-modal-x" aria-label="Fechar" onClick={() => dlg.current?.close()}>×</button>
-        </div>
+      <button type="button" className={className} onClick={() => setAbrir(true)}>{rotulo}</button>
+      <FormModal titulo={titulo} aberto={abrir} aoFechar={() => setAbrir(false)} foco='input[name="zip_code"]'>
         {erro}
-        <form className="form end-modal-form" action={action}>
+        <form className="form pop-form" action={action}>
           {id && <input type="hidden" name="id" value={id} />}
           <CamposEndereco v={v} />
           <label className="conta-check"><input type="checkbox" name="is_default" defaultChecked={padrao} /> Usar como endereço padrão</label>
           <div className="confirmar-acoes">
-            <button type="button" className="btn btn-o" onClick={() => dlg.current?.close()}>Cancelar</button>
+            <button type="button" className="btn btn-o" onClick={() => setAbrir(false)}>Cancelar</button>
             <BotaoEnviar pendente="Salvando…">{enviar}</BotaoEnviar>
           </div>
         </form>
-      </dialog>
+      </FormModal>
     </>
   );
 }

@@ -1,24 +1,26 @@
-import Link from 'next/link';
 import { exigirLoja } from '@/lib/admin';
-import { alternarCategoria, excluirCategoria, salvarCategoria } from '@/app/[painel]/(area)/actions';
-import Confirmar from '@/components/Confirmar';
-import BotaoEnviar from '@/components/BotaoEnviar';
-import BuscaLista from '@/components/BuscaLista';
+import CatalogoCategorias from '@/components/CatalogoCategorias';
 
 export const metadata = { title: 'Categorias' };
 const MSG: Record<string, string> = {
   invalido: 'Confira o nome e o endereço (slug): só minúsculas, números e hífens.', duplicado: 'Já existe uma categoria com esse slug.',
   falha: 'Não foi possível salvar. Tente novamente.', vazia: 'Só dá para excluir categoria sem produtos. Mova os produtos ou desative a categoria.',
 };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Busca, filtro e pop-up de cadastro rodam no navegador (CatalogoCategorias); a contagem de produtos vem daqui.
 export default async function Categorias({ params, searchParams }: { params: Promise<{ painel: string }>; searchParams: Promise<{ editar?: string; erro?: string; ok?: string }> }) {
   const { editar, erro, ok } = await searchParams;
   const { supabase, b } = await exigirLoja((await params).painel);
-  const [{ data: cats }, { data: secoes }] = await Promise.all([
+  const [{ data: cats }, { data: secoes }, { data: prods }] = await Promise.all([
     supabase.from('categories').select('*').order('sort_order'),
     supabase.from('sections').select('id, name').order('sort_order'),
+    supabase.from('products').select('category_id').limit(1000),
   ]);
-  const atual = cats?.find(c => c.id === editar);
+  const qtd: Record<string, number> = {};
+  for (const p of prods ?? []) if (p.category_id) qtd[p.category_id] = (qtd[p.category_id] ?? 0) + 1;
+  const msg = erro && MSG[erro] ? <p className="nota" role="alert">{MSG[erro]}</p> : null;
+  const abrir = msg && erro !== 'vazia' ? (editar && UUID.test(editar) ? editar : 'novo') : null;
 
   return (
     <main>
@@ -28,54 +30,8 @@ export default async function Categorias({ params, searchParams }: { params: Pro
       </header>
       <div className="wrap adm-caixa">
         {ok && <p className="nota" role="status">Salvo.</p>}
-        {erro && MSG[erro] && <p className="nota" role="alert">{MSG[erro]}</p>}
-        <BuscaLista alvo="#lista-categorias" rotulo="Buscar categoria" placeholder="Buscar categoria…" />
-        {!cats?.length && <p className="nota">Nenhuma categoria ainda. Use “+ Adicionar categoria”.</p>}
-        <div className="adm-rolagem" id="lista-categorias">
-          <table className="adm-tab">
-            <thead><tr><th>Ordem</th><th>Nome</th><th>Slug</th><th>Ativa</th><th>Ações</th></tr></thead>
-            <tbody>
-              {cats?.map(c => (
-                <tr key={c.id} data-busca={`${c.name} ${c.slug}`}>
-                  <td>{c.sort_order}</td><td>{c.name}</td><td>{c.slug}</td><td>{c.active ? 'Sim' : 'Não'}</td>
-                  <td className="conta-acoes">
-                    <Link href={`${b}/categorias?editar=${c.id}`}>Editar</Link>
-                    <Confirmar action={alternarCategoria} quando={{ campo: 'active', valor: '0' }} mensagem={`Desativar a categoria ${c.name}?`} detalhe="Todos os produtos dela somem do cardápio até você ativar de novo." rotulo="Desativar"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="active" value={c.active ? '0' : '1'} /><button type="submit">{c.active ? 'Desativar' : 'Ativar'}</button></Confirmar>
-                    <Confirmar action={excluirCategoria} mensagem={`Excluir a categoria ${c.name}?`} detalhe="Essa ação não pode ser desfeita. Só categorias sem produtos podem ser excluídas." rotulo="Excluir"><input type="hidden" name="id" value={c.id} /><button type="submit">Excluir</button></Confirmar>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <details className="adm-novo" open={!!atual || !!erro} id="form-categoria">
-          <summary className="btn btn-p">{atual ? `Editando: ${atual.name}` : '+ Adicionar categoria'}</summary>
-        <h2 className="conta-tit">{atual ? 'Editar categoria' : 'Nova categoria'}</h2>
-        <form className="form" action={salvarCategoria} key={atual?.id ?? 'nova'}>
-          {atual && <input type="hidden" name="id" value={atual.id} />}
-          <label htmlFor="c-nome">Nome</label>
-          <input id="c-nome" name="name" maxLength={80} required defaultValue={atual?.name ?? ''} />
-          <label htmlFor="c-slug">Slug (endereço)</label>
-          <input id="c-slug" name="slug" maxLength={60} required pattern="[a-z0-9]+(-[a-z0-9]+)*" defaultValue={atual?.slug ?? ''} />
-          <label htmlFor="c-sec">Seção</label>
-          <select id="c-sec" name="section_id" defaultValue={atual?.section_id ?? ''}>
-            <option value="">Sem seção</option>
-            {secoes?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          <label htmlFor="c-curto">Rótulo curto da aba</label>
-          <input id="c-curto" name="short_label" maxLength={40} defaultValue={atual?.short_label ?? ''} />
-          <label htmlFor="c-desc">Descrição</label>
-          <input id="c-desc" name="description" maxLength={300} defaultValue={atual?.description ?? ''} />
-          <label htmlFor="c-nota">Nota</label>
-          <input id="c-nota" name="note" maxLength={300} defaultValue={atual?.note ?? ''} />
-          <label htmlFor="c-ord">Ordem</label>
-          <input id="c-ord" name="sort_order" type="number" min={0} max={99999} defaultValue={atual?.sort_order ?? 0} />
-          <label className="conta-check"><input type="checkbox" name="active" defaultChecked={atual?.active ?? true} /> Ativa (aparece para o público)</label>
-          <BotaoEnviar pendente="Salvando…">{atual ? 'Salvar alterações' : 'Criar categoria'}</BotaoEnviar>
-          {atual && <Link className="nota" href={`${b}/categorias`}>Cancelar edição</Link>}
-        </form>
-        </details>
+        {!abrir && msg}
+        <CatalogoCategorias cats={cats ?? []} secoes={secoes ?? []} qtd={qtd} produtosHref={`${b}/produtos`} abrir={abrir} erro={abrir ? msg : null} />
       </div>
     </main>
   );

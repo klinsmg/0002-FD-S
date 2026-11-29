@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+import { norm } from '@/lib/busca';
 
 // Busca instantânea numa lista já desenhada pelo servidor: esconde os itens [data-busca] do alvo que não batem.
 // Sem ida ao servidor, com debounce de 120 ms; acentos e maiúsculas não importam.
