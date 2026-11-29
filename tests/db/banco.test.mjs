@@ -775,4 +775,60 @@ console.log('26) Modo Dev: loja sem confirmação 2FA extra; o resto das travas 
   await su();
 }
 
+console.log('27) Cozinha (Google + liberação): fila sem dados pessoais, só confirmed -> preparing -> ready; caixa confirma; impressão (026)');
+{
+  await su();
+  check('026 aplica', !(await erro(() => db.exec(readFileSync(DIR + '026_cozinha_impressao.sql', 'utf8')))));
+  const LJ = P(70), CU = P(72), KC = P(74);
+  await db.query(`insert into auth.users (id, email) values ($1,'cozinha@x.com')`, [KC]);
+  const sess = async (sub, aal = 'aal2') => { await db.exec('reset role'); await db.exec('set role authenticated'); await db.query("select set_config('request.jwt.claim.sub',$1,false)", [sub]); await db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({ role: 'authenticated', sub, aal, session_id: '00000000-0000-0000-0000-0000000000c1' })]); };
+  const um = async s => (await q(s))[0].v;
+  // dois pedidos novos (pending) para o teste
+  const [o1, o2] = (await q(`select id from public.orders where status not in ('delivered','cancelled') order by created_at limit 2`)).map(r => r.id);
+  await q(`update public.orders set status='pending' where id = any($1)`, [[o1, o2]]);
+
+  await sess(CU);
+  check('cliente NÃO libera ninguém na cozinha', /forbidden/.test((await erro(() => q(`select public.admin_set_kitchen('cozinha@x.com', true)`))) ?? ''));
+  await sess(LJ);
+  check('Loja libera a conta da cozinha pelo e-mail', !(await erro(() => q(`select public.admin_set_kitchen('cozinha@x.com', true)`))) && (await q('select * from public.admin_list_kitchen()')).length === 1);
+  check('e-mail sem conta: user_not_found', /user_not_found/.test((await erro(() => q(`select public.admin_set_kitchen('ninguem@x.com', true)`))) ?? ''));
+  check('caixa CONFIRMA o pedido novo (pending -> confirmed)', (await afet(`update public.orders set status='confirmed' where id=$1`, [o1])) === 1);
+
+  await sess(KC, 'aal1');
+  check('cozinha liberada (login Google, aal1)', (await um('select public.is_kitchen() v')) === true);
+  const fila = await q('select * from public.kitchen_orders()');
+  const f1 = fila.find(r => r.id === o1);
+  check('fila da cozinha: o confirmado entra, o novo (não confirmado) não', f1?.status === 'confirmed' && !fila.some(r => r.id === o2) && fila.every(r => ['confirmed', 'preparing'].includes(r.status)));
+  check('fila sem telefone, endereço ou valores', !Object.keys(f1 ?? { x: 1 }).some(k => /phone|address|cents|payment/.test(k)) && Array.isArray(f1?.items));
+  check('cozinha NÃO lê os pedidos direto (só pela fila)', (await n('select count(*) n from public.orders')) === 0);
+  check('cozinha NÃO muda status por update direto', (await afet(`update public.orders set status='preparing' where id=$1`, [o1])) === 0);
+  check('cozinha NÃO pega o pedido que o caixa não confirmou', /invalid_status/.test((await erro(() => q(`select public.kitchen_move($1,'preparing')`, [o2]))) ?? ''));
+  check('cozinha: confirmado -> Em preparo', (await q(`select public.kitchen_move($1,'preparing') v`, [o1]))[0].v === 'ok');
+  check('cozinha: Em preparo -> Pronto', (await q(`select public.kitchen_move($1,'ready') v`, [o1]))[0].v === 'ok');
+  check('cozinha NÃO entrega nem cancela', /invalid_status/.test((await erro(() => q(`select public.kitchen_move($1,'delivered')`, [o1]))) ?? '') && /invalid_status/.test((await erro(() => q(`select public.kitchen_move($1,'cancelled')`, [o2]))) ?? ''));
+  check('pronto sai da fila da cozinha', !(await q('select id from public.kitchen_orders()')).some(r => r.id === o1));
+  check('cozinha NÃO vê a lista de cozinheiros nem libera ninguém', (await q('select * from public.admin_list_kitchen()')).length === 0 && /forbidden/.test((await erro(() => q(`select public.admin_set_kitchen('cli@x.com', true)`))) ?? ''));
+  check('cozinha NÃO mexe na impressão', (await afet(`update public.store_settings set print_enabled = true`)) === 0);
+
+  // tempo real: a cozinha entra no canal 'loja'; o cliente não
+  await su();
+  await q(`insert into realtime.messages (topic, extension, payload) values ('loja','broadcast','{}')`);
+  const pode = async (quem, topico) => { await sess(quem, 'aal1'); await q("select set_config('realtime.topic',$1,false)", [topico]); const r = await n('select count(*) n from realtime.messages'); await su(); return r > 0; };
+  check('tempo real: cozinha escuta o canal da loja', await pode(KC, 'loja'));
+  check('tempo real: cliente continua fora do canal da loja', !(await pode(CU, 'loja')));
+
+  await sess(CU);
+  check('cliente: nada da cozinha', (await um('select public.is_kitchen() v')) === false && (await q('select * from public.kitchen_orders()')).length === 0 && /forbidden/.test((await erro(() => q(`select public.kitchen_move($1,'preparing')`, [o2]))) ?? ''));
+  await sess(LJ);
+  check('Loja desliga a conta da cozinha', !(await erro(() => q(`select public.admin_set_kitchen('cozinha@x.com', false)`))));
+  check('Loja liga a impressão e escolhe as vias', (await afet(`update public.store_settings set print_enabled = true, print_kitchen = false`)) === 1);
+  await sess(KC, 'aal1');
+  check('cozinha desligada: perde o acesso na hora', (await um('select public.is_kitchen() v')) === false && (await q('select * from public.kitchen_orders()')).length === 0);
+  await su();
+  check('impressão: vias salvas', (await q('select print_enabled, print_delivery, print_kitchen from public.store_settings'))[0].print_kitchen === false);
+  check('rollback 026 aplica', !(await erro(() => db.exec(readFileSync(fileURLToPath(new URL('../../supabase/rollback/026_down.sql', import.meta.url)), 'utf8')))));
+  check('026 reaplica (idempotente)', !(await erro(() => db.exec(readFileSync(DIR + '026_cozinha_impressao.sql', 'utf8')))) && !(await erro(() => db.exec(readFileSync(DIR + '026_cozinha_impressao.sql', 'utf8')))));
+  await su();
+}
+
 console.log(`\nResultado: ${ok} ok, ${f} falhas`); process.exit(f ? 1 : 0);

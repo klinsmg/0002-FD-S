@@ -106,6 +106,7 @@ entregador dá baixa no app dele) / Cancelado.
 | `/conta/configuracoes#modo` | Loja/Dev | Modo Avançado / Modo Cliente |
 | `{painel}/configuracoes` | Loja/Dev (aal2) | Conta, 2FA, horários, entregadores |
 | `/entregador`, `/entregador/[id]` | Entregador (login se não logado) | Entregas e baixa |
+| `/cozinha` | Cozinha: conta Google liberada em Configurações › Cozinha (login se não logado) | Pedidos confirmados pelo caixa, completos e em letra grande; Começar preparo e Pronto (migração 026) |
 | `{painel}/imprimir/[id]` | Loja/Dev (aal2) | Impressão térmica |
 | `/admin` e qualquer outra | Público | 404 |
 

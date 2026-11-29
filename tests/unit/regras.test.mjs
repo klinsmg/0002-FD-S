@@ -1,10 +1,11 @@
 // Regras puras (lib/regras.ts). Node 24 roda TypeScript direto (remoção de tipos), sem build.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { proximos, podeIr, paraCentavos, doisDec, enderecoTexto } from '../../lib/regras.ts';
+import { proximos, podeIr, proximoCozinha, enderecoCurto, paraCentavos, doisDec, enderecoTexto } from '../../lib/regras.ts';
 
-test('fluxo: Novo -> Em preparo -> Pronto, cancelar sempre que aberto', () => {
-  assert.deepEqual(proximos('pending', 'pickup'), ['preparing', 'cancelled']);
+test('fluxo: Novo -> caixa confirma -> Em preparo -> Pronto, cancelar sempre que aberto', () => {
+  assert.deepEqual(proximos('pending', 'pickup'), ['confirmed', 'cancelled'], 'o caixa confirma e manda para a cozinha');
+  assert.ok(!podeIr('pending', 'preparing', 'pickup'), 'o quadro não pula a confirmação');
   assert.deepEqual(proximos('confirmed', 'delivery'), ['preparing', 'cancelled']);
   assert.deepEqual(proximos('preparing', 'delivery'), ['ready', 'cancelled']);
   assert.ok(!podeIr('pending', 'ready', 'pickup'), 'não pula etapa');
@@ -18,6 +19,18 @@ test('fluxo: retirada fecha com Retirado; entrega sai pelo despacho e o Entregue
   assert.ok(!podeIr('ready', 'out_for_delivery', 'delivery'));
   assert.ok(!podeIr('out_for_delivery', 'delivered', 'delivery'));
   assert.ok(!podeIr('ready', 'out_for_delivery', 'pickup'));
+});
+
+test('endereço curto do quadro: rua, número e bairro', () => {
+  assert.equal(enderecoCurto({ street: 'Rua Balboa', number: '217', district: 'Jardim Cruzeiro', city: 'Itapevi' }), 'Rua Balboa, 217 – Jardim Cruzeiro');
+  assert.equal(enderecoCurto({ street: 'Rua A' }), 'Rua A, s/n');
+  assert.equal(enderecoCurto(null), '');
+});
+
+test('cozinha: só confirmado -> Em preparo -> Pronto', () => {
+  assert.equal(proximoCozinha('confirmed'), 'preparing');
+  assert.equal(proximoCozinha('preparing'), 'ready');
+  for (const s of ['pending', 'ready', 'out_for_delivery', 'delivered', 'cancelled']) assert.equal(proximoCozinha(s), null, s);
 });
 
 test('fluxo: status finais não andam', () => {

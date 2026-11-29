@@ -164,6 +164,29 @@ export async function salvarEntregador(f: FormData) {
   redirect(`${b}/configuracoes?ok=${ativo ? 'liberado' : 'removido'}#entregadores`);
 }
 
+// Liberar / tirar alguém da Cozinha pelo e-mail da conta Google (tela /cozinha)
+export async function salvarCozinha(f: FormData) {
+  const { supabase, b } = await exigirAcaoLoja();
+  const email = limpa(f.get('email'), 254).toLowerCase();
+  const ativo = f.get('ativo') !== '0';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) redirect(`${b}/configuracoes?erro=email#cozinha`);
+  const { error } = await supabase.rpc('admin_set_kitchen', { p_email: email, p_active: ativo });
+  if (error) redirect(`${b}/configuracoes?erro=${error.message.includes('user_not_found') ? 'naoachou_coz' : 'falha'}#cozinha`);
+  atualizar(`${b}/configuracoes`);
+  redirect(`${b}/configuracoes?ok=${ativo ? 'cozinha' : 'cozinha_off'}#cozinha`);
+}
+
+// Impressão dos pedidos: liga/desliga e escolhe as vias que aparecem no quadro
+export async function salvarImpressao(f: FormData) {
+  const { supabase, b } = await exigirAcaoLoja();
+  const v = { print_enabled: f.get('print_enabled') === 'on', print_delivery: f.get('print_delivery') === 'on', print_kitchen: f.get('print_kitchen') === 'on' };
+  if (v.print_enabled && !v.print_delivery && !v.print_kitchen) redirect(`${b}/configuracoes?erro=vias#impressao`);
+  const { error } = await supabase.from('store_settings').update(v).eq('id', true);
+  if (error) redirect(`${b}/configuracoes?erro=falha#impressao`);
+  atualizar(`${b}/configuracoes`, `${b}/loja`);
+  redirect(`${b}/configuracoes?ok=impressao#impressao`);
+}
+
 // ---------- horário de funcionamento ----------
 // 7 dias de uma vez. Fecha depois da meia-noite (ex.: 18:00 às 01:00) é detectado sozinho.
 // Depois de salvar, regera as páginas públicas que mostram o horário (são estáticas).

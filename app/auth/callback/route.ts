@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     if (!error) {
       // o checkout e o app do entregador deixam o cookie 'voltar' (lista fixa, nada vem da URL)
       const jar = await cookies();
-      const DESTINOS: Record<string, string> = { cardapio: '/cardapio', entregador: '/entregador' };
+      const DESTINOS: Record<string, string> = { cardapio: '/cardapio', entregador: '/entregador', cozinha: '/cozinha' };
       const volta = DESTINOS[jar.get('voltar')?.value ?? ''] ?? '/conta';
       jar.delete('voltar');
       return NextResponse.redirect(`${origin}${volta}`);

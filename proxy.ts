@@ -32,4 +32,4 @@ export async function proxy(request: NextRequest) {
 }
 
 // O Next exige matcher literal: os caminhos do painel repetem lib/rotas.ts (PAINEL e ENTRAR); tests/unit/rotas.test.mjs confere.
-export const config = { matcher: ['/conta/:path*', '/c113nt3/:path*', '/br4t5v0/:path*', '/3ntr4r/:path*', '/login', '/pedido/:path*', '/entregador/:path*'] };
+export const config = { matcher: ['/conta/:path*', '/c113nt3/:path*', '/br4t5v0/:path*', '/3ntr4r/:path*', '/login', '/pedido/:path*', '/entregador/:path*', '/cozinha/:path*'] };

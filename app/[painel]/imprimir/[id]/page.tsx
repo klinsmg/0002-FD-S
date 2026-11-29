@@ -8,8 +8,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Cupom para impressora térmica (58 ou 80 mm), preto e branco, em duas vias: COZINHA (sem preços, itens grandes)
 // e ENTREGA (cliente, endereço, pagamento e valores). Cada via sai em uma página. Fora do layout do painel de propósito.
-export default async function Imprimir({ params, searchParams }: { params: Promise<{ painel: string; id: string }>; searchParams: Promise<{ l?: string }> }) {
-  const [{ id }, { l }] = await Promise.all([params, searchParams]);
+export default async function Imprimir({ params, searchParams }: { params: Promise<{ painel: string; id: string }>; searchParams: Promise<{ l?: string; via?: string }> }) {
+  // via=cozinha | via=entrega imprime só essa via (botões do quadro); sem via, as duas
+  const [{ id }, { l, via }] = await Promise.all([params, searchParams]);
   if (!UUID.test(id)) notFound();
   const largura = l === '58' ? '58' : '80';
   const { supabase, b } = await exigirLoja((await params).painel);
@@ -25,7 +26,7 @@ export default async function Imprimir({ params, searchParams }: { params: Promi
     <div className={`cupons l${largura}`}>
       <ImprimirAuto largura={largura} />
 
-      <section className="cupom">
+      {via !== 'entrega' && <section className="cupom">
         <p className="cupom-via">COZINHA</p>
         <p className="cupom-num">#{p.order_number}</p>
         <p className="cupom-c">{data(p.created_at)} · {tipo}</p>
@@ -40,9 +41,9 @@ export default async function Imprimir({ params, searchParams }: { params: Promi
         ))}
         {p.notes && <><hr /><p className="cupom-obs">OBS: {p.notes}</p></>}
         <hr />
-      </section>
+      </section>}
 
-      <section className="cupom">
+      {via !== 'cozinha' && <section className="cupom">
         <p className="cupom-via">{tipo}</p>
         <p className="cupom-num">#{p.order_number}</p>
         <p className="cupom-c">{data(p.created_at)}</p>
@@ -68,7 +69,7 @@ export default async function Imprimir({ params, searchParams }: { params: Promi
         <p>Pagamento: {p.payment_method ? PAGAMENTO[p.payment_method] ?? p.payment_method : 'a definir'}</p>
         <hr />
         <p className="cupom-c">MDogão Itapevi</p>
-      </section>
+      </section>}
     </div>
   );
 }

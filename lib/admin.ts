@@ -7,7 +7,7 @@ import { registrarNegado } from '@/lib/protecao';
 import { ehDev } from '@/lib/regras';
 
 // regras puras (fluxo de status, endereço, centavos) vivem em lib/regras.ts, testadas em tests/unit
-export { STATUS_LISTA, proximos, podeIr, enderecoTexto, paraCentavos, doisDec, type Status } from '@/lib/regras';
+export { STATUS_LISTA, proximos, podeIr, proximoCozinha, enderecoTexto, enderecoCurto, paraCentavos, doisDec, type Status } from '@/lib/regras';
 export const PAGAMENTO: Record<string, string> = { cash: 'Dinheiro', pix: 'Pix', credit_card: 'Cartão de crédito', debit_card: 'Cartão de débito', other: 'Outro' };
 
 // Controle de acesso do painel, a CADA requisição (páginas e ações; o layout sozinho não basta):

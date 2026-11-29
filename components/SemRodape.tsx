@@ -10,6 +10,6 @@ import RodapeLinha from './RodapeLinha';
 export default function SemRodape({ children }: { children: React.ReactNode }) {
   const p = usePathname();
   if (p === '/') return children;
-  if (ehPainel(p)) return null;
+  if (ehPainel(p) || p === '/cozinha') return null; // painel e tela da cozinha: sem rodapé
   return <footer className="rodape-min"><RodapeLinha /></footer>;
 }

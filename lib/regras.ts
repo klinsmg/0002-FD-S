@@ -4,14 +4,15 @@
 export type Status = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'out_for_delivery' | 'delivered' | 'cancelled';
 export const STATUS_LISTA: Status[] = ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery', 'delivered', 'cancelled'];
 
-// Fluxo da loja (o banco confere o mesmo: função order_status_ok):
-//   Novo -> Em preparo -> Pronto -> entrega: "Saiu para entrega" (só pelo despacho, escolhendo o entregador)
+// Fluxo da loja (o banco confere o mesmo: função order_status_ok, migração 026):
+//   Novo -> caixa Confirma (vai para a Cozinha) -> Em preparo -> Pronto -> entrega: "Saiu para entrega" (só pelo despacho, escolhendo o entregador)
 //                                             -> "Entregue" (só pela baixa do entregador, no app /entregador)
 //                                   retirada: Entregue ("Retirado").
 // Cancelar vale em qualquer etapa antes de Entregue.
 export function proximos(de: Status, tipo: string): Status[] {
   switch (de) {
-    case 'pending': case 'confirmed': return ['preparing', 'cancelled'];
+    case 'pending': return ['confirmed', 'cancelled'];
+    case 'confirmed': return ['preparing', 'cancelled'];
     case 'preparing': return ['ready', 'cancelled'];
     case 'ready': return tipo === 'delivery' ? ['cancelled'] : ['delivered', 'cancelled'];
     case 'out_for_delivery': return ['cancelled'];
@@ -19,12 +20,21 @@ export function proximos(de: Status, tipo: string): Status[] {
   }
 }
 export const podeIr = (de: Status, para: Status, tipo: string) => proximos(de, tipo).includes(para);
+// o que a Cozinha pode fazer (o banco confere de novo em kitchen_move)
+export const proximoCozinha = (de: Status): Status | null => (de === 'confirmed' ? 'preparing' : de === 'preparing' ? 'ready' : null);
 
 // Endereço de entrega (jsonb do pedido) em uma linha
 export const enderecoTexto = (e: unknown) => {
   if (!e || typeof e !== 'object') return '';
   const a = e as Record<string, string | undefined>;
   return [`${a.street ?? ''}, ${a.number ?? ''}${a.complement ? ` – ${a.complement}` : ''}`, a.district, a.city && `${a.city}/${a.state ?? ''}`, a.reference && `Ref.: ${a.reference}`].filter(Boolean).join(' · ');
+};
+
+// Endereço curto para identificar o pedido no quadro: "Rua X, 10 – Bairro"
+export const enderecoCurto = (e: unknown) => {
+  if (!e || typeof e !== 'object') return '';
+  const a = e as Record<string, string | undefined>;
+  return [a.street && `${a.street}, ${a.number ?? 's/n'}`, a.district].filter(Boolean).join(' – ');
 };
 
 // "12,50" / "1.234,50" / "12.5" -> centavos. Vazio -> null (valor a confirmar). Inválido -> undefined.

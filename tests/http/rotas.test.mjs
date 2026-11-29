@@ -17,7 +17,7 @@ async function redirecionaPara(p, destino) {
 }
 
 test('páginas públicas respondem 200', { skip: !online && 'servidor local fora do ar' }, async t => {
-  for (const p of ['/', '/cardapio', '/contato', '/login', '/entregador', '/entregador.webmanifest', '/3ntr4r', '/3ntr4r/senha', '/politica-de-privacidade', '/termos-de-uso', '/politica-de-cookies', '/llms.txt', '/robots.txt', '/sitemap.xml']) {
+  for (const p of ['/', '/cardapio', '/contato', '/login', '/entregador', '/cozinha', '/entregador.webmanifest', '/3ntr4r', '/3ntr4r/senha', '/politica-de-privacidade', '/termos-de-uso', '/politica-de-cookies', '/llms.txt', '/robots.txt', '/sitemap.xml']) {
     await t.test(p, async () => assert.equal((await get(p)).status, 200));
   }
 });

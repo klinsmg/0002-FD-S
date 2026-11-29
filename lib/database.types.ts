@@ -813,6 +813,9 @@ export type Database = {
           id: boolean
           instagram_url: string | null
           menu_notice: string | null
+          print_delivery: boolean
+          print_enabled: boolean
+          print_kitchen: boolean
           name: string
           updated_at: string
           whatsapp: string
@@ -826,6 +829,9 @@ export type Database = {
           id?: boolean
           instagram_url?: string | null
           menu_notice?: string | null
+          print_delivery?: boolean
+          print_enabled?: boolean
+          print_kitchen?: boolean
           name: string
           updated_at?: string
           whatsapp: string
@@ -839,6 +845,9 @@ export type Database = {
           id?: boolean
           instagram_url?: string | null
           menu_notice?: string | null
+          print_delivery?: boolean
+          print_enabled?: boolean
+          print_kitchen?: boolean
           name?: string
           updated_at?: string
           whatsapp?: string
@@ -894,6 +903,32 @@ export type Database = {
         }
         Returns: boolean
       }
+      admin_list_kitchen: {
+        Args: never
+        Returns: { active: boolean; email: string; name: string; user_id: string }[]
+      }
+      admin_set_kitchen: {
+        Args: { p_active: boolean; p_email: string }
+        Returns: string
+      }
+      kitchen_move: {
+        Args: { p_order: string; p_to: Database["public"]["Enums"]["order_status"] }
+        Returns: string
+      }
+      kitchen_orders: {
+        Args: never
+        Returns: {
+          created_at: string
+          customer_name: string
+          id: string
+          items: Json
+          notes: string
+          order_number: number
+          order_type: string
+          status: Database["public"]["Enums"]["order_status"]
+        }[]
+      }
+      is_kitchen: { Args: never; Returns: boolean }
       admin_list_couriers: {
         Args: never
         Returns: {
