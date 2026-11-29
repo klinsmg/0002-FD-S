@@ -14,14 +14,14 @@ export const ehPainel = (p: string) => [PAINEL.loja, PAINEL.dev, ENTRAR].some(r 
 
 // Decisão da guarda do painel (pura, testada em tests/unit/rotas.test.mjs). s = sessão + perfil lidos do BANCO.
 //   negar  -> 404 genérico (deslogado, cliente, role de outra área, Modo Cliente)
-//   entrar -> login com senha (sessão aberta por Google/link)
+//   entrar -> login com senha (Loja com sessão aberta por Google/link; o Dev entra com Google OU senha, sempre + 2FA)
 //   mfa    -> código 2FA (ou cadastro dele): senha certa sozinha não abre
 //   stepup -> confirmação 2FA nova (ação de alto risco do Dev)
 export type Decisao = 'ok' | 'negar' | 'entrar' | 'mfa' | 'stepup';
 export type Sessao = { role?: string | null; modo?: string | null; senha: boolean; aal?: string | null } | null;
 export function decidir(area: Area, s: Sessao, stepup?: { exigido: boolean; tem: boolean }): Decisao {
   if (!s || s.role !== ROLE_DA_AREA[area] || s.modo !== 'avancado') return 'negar';
-  if (!s.senha) return 'entrar';
+  if (!s.senha && area === 'loja') return 'entrar';
   if (s.aal !== 'aal2') return 'mfa';
   if (stepup?.exigido && !stepup.tem) return 'stepup';
   return 'ok';

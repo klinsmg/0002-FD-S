@@ -1005,7 +1005,7 @@ html.rv-on [data-reveal]{transition:opacity .6s cubic-bezier(.2,.7,.2,1),transfo
 .btn.desativado { opacity: .5; pointer-events: none; }
 .modo-codigo { display: inline-flex; align-items: center; gap: 8px; }
 .modo-codigo label { font-weight: 700; font-size: 14px; }
-.modo-codigo input { width: 8.5ch; background: var(--superficie); color: var(--creme); border: 1px solid var(--linha); border-radius: 14px; padding: 12px 14px; font: 700 16px var(--fonte-corpo); letter-spacing: .15em; font-variant-numeric: tabular-nums; }
+.modo-codigo input { width: 11ch; background: var(--superficie); color: var(--creme); border: 1px solid var(--linha); border-radius: 14px; padding: 12px 14px; font: 700 16px var(--fonte-corpo); letter-spacing: .15em; font-variant-numeric: tabular-nums; }
 .modo-codigo input:focus { border-color: var(--destaque); outline: none; }
 /* menu do painel do Dev (11 itens): no computador quebra em linhas em vez de esconder itens na rolagem; no celular continua rolando */
 @media (min-width: 900px) { .area-adm .area-menu-in { flex-wrap: wrap; overflow-x: visible; } }
@@ -1022,3 +1022,4 @@ html.rv-on [data-reveal]{transition:opacity .6s cubic-bezier(.2,.7,.2,1),transfo
   .area-grupo-tit { padding-left: 11px; }
   .area-adm .area-menu .aovivo { min-height: 42px; }
 }
+.area-menu form + form { margin-left: 0; }

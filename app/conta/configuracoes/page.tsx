@@ -27,7 +27,8 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
   const cheio = !atual && (lista?.length ?? 0) >= LIMITE_ENDERECOS; // editar continua liberado no limite
   const provedor = user.app_metadata?.provider === 'google' ? 'Google' : String(user.app_metadata?.provider ?? 'e-mail');
   // Modo Dev completo: role 'dev' no banco + e-mail em ADMIN_DEV_EMAILS + 2FA ativo. Faltando qualquer um, a seção nem aparece.
-  const dev = perfil?.role === 'dev' && ehDev(user.email) && !!(await supabase.auth.mfa.listFactors()).data?.totp.some(t => t.status === 'verified');
+  const tem2fa = !!(await supabase.auth.mfa.listFactors()).data?.totp.some(t => t.status === 'verified');
+  const dev = perfil?.role === 'dev' && ehDev(user.email) && tem2fa;
   const admin = perfil?.role === 'admin' || dev; // Loja e Dev veem o seletor de modo
   const avancado = perfil?.admin_mode !== 'cliente';
   const pedeCodigo = dev && !avancado; // Dev ligando o Modo Dev: código 2FA na hora
@@ -105,7 +106,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           <ul className="canais">
             <li><b>Forma de entrada</b><span>{provedor}</span></li>
             <li><b>E-mail</b><span>{user.email}</span></li>
-            <li><b>Verificação em duas etapas</b><span>Em breve (opcional)</span></li>
+            <li><b>Verificação em duas etapas</b><span>{tem2fa ? 'Ativa (app autenticador)' : 'Não ativada'}</span></li>
           </ul>
           <p className="nota">Você entra com a sua conta {provedor}; a senha fica com eles e nunca passa por aqui.</p>
           <form action={sair}><button type="submit" className="btn btn-o">Sair da conta</button></form>

@@ -51,7 +51,7 @@ export async function trocarModo(f: FormData) {
     if (r !== 'ok') { if (r === 'invalido') await auditar('mfa_falha', { user: user.id, rota: '/conta/configuracoes', detalhe: { modo } }); volta(r === 'reuso' ? 'reuso' : 'codigo'); }
     if (!(await gravarModoDev(user.id, 'avancado', user.email))) volta('falha');
     revalidatePath('/', 'layout');
-    redirect(PAINEL.dev); // sessão sem senha (Google) cai no login do painel: senha + 2FA de novo
+    redirect(PAINEL.dev); // o código acabou de elevar a sessão a aal2: entra direto na área Dev
   }
   const { error } = await supabase.rpc('set_admin_mode', { p_mode: modo });
   if (error) redirect('/conta/configuracoes?secao=modo&erro=falha#modo');

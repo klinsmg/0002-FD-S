@@ -56,7 +56,7 @@ export const adminLogado = cache(async () => {
   if (!c) redirect(ENTRAR);
   const area = areaDaRole(perfil?.role);
   if (!area) notFound();
-  if (!temSenha(c.amr)) redirect(ENTRAR); // sessão aberta por Google/link não vale no painel
+  if (area === 'loja' && !temSenha(c.amr)) redirect(ENTRAR); // Loja: só sessão com senha. Dev: Google ou senha, sempre + 2FA
   return { supabase, user: { id: c.sub, email: c.email ?? '' }, aal: c.aal, area, sessaoId: String(c.session_id ?? '') };
 });
 
@@ -107,7 +107,7 @@ export async function exigirDev(seg: string, risco = false) {
 export async function acessoLoja() {
   const { supabase, c, perfil } = await sessao();
   const area = areaDaRole(perfil?.role);
-  if (!c || !area || perfil?.admin_mode !== 'avancado' || !temSenha(c.amr) || c.aal !== 'aal2') return null;
+  if (!c || !area || perfil?.admin_mode !== 'avancado' || (area === 'loja' && !temSenha(c.amr)) || c.aal !== 'aal2') return null;
   return { supabase, user: { id: c.sub, email: c.email ?? '' }, area, b: PAINEL[area], sessaoId: String(c.session_id ?? '') };
 }
 
@@ -120,7 +120,7 @@ export async function exigirAcaoLoja() {
 // Server Actions de risco do Dev (códigos de recuperação, redefinir 2FA)
 export async function exigirAcaoRisco() {
   const { supabase, c, perfil } = await sessao();
-  if (!c || perfil?.role !== 'dev' || perfil.admin_mode !== 'avancado' || !temSenha(c.amr) || c.aal !== 'aal2') notFound();
+  if (!c || perfil?.role !== 'dev' || perfil.admin_mode !== 'avancado' || c.aal !== 'aal2') notFound();
   const a = { supabase, user: { id: c.sub, email: c.email ?? '' }, b: PAINEL.dev, sessaoId: String(c.session_id ?? '') };
   await pedirStepup(a, 'risco', `${PAINEL.dev}/seguranca`);
   return a;

@@ -50,7 +50,9 @@ test('guarda: Modo Cliente fecha o painel; voltar ao Avançado reabre', () => {
 
 test('guarda: login do Dev sem 2FA fica bloqueado; com 2FA (aal2) libera', () => {
   assert.equal(decidir('dev', { ...dev, aal: 'aal1' }), 'mfa', 'senha certa sozinha não abre');
-  assert.equal(decidir('dev', { ...dev, senha: false }), 'entrar', 'sessão sem senha (Google) vai ao login');
+  assert.equal(decidir('dev', { ...dev, senha: false }), 'ok', 'Dev: Google + 2FA (aal2) também entra');
+  assert.equal(decidir('dev', { ...dev, senha: false, aal: 'aal1' }), 'mfa', 'Dev pelo Google sem o código: pede o 2FA');
+  assert.equal(decidir('loja', { ...loja, senha: false }), 'entrar', 'Loja: sessão sem senha (Google) vai ao login');
   assert.equal(decidir('dev', dev), 'ok');
 });
 

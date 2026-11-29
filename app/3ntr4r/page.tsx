@@ -19,7 +19,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
     const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     // Dev em Modo Cliente entra de novo (senha + 2FA) para ligar o Avançado
     const fechado = area === 'dev' && perfil?.admin_mode !== 'avancado';
-    if (!fechado && data?.currentLevel === 'aal2' && temSenha(data.currentAuthenticationMethods)) redirect(PAINEL[area]);
+    if (!fechado && data?.currentLevel === 'aal2' && (area === 'dev' || temSenha(data.currentAuthenticationMethods))) redirect(PAINEL[area]);
   }
   return (
     <main>
