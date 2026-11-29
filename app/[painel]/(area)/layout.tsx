@@ -1,5 +1,5 @@
 import { exigirPainel, temStepup } from '@/lib/admin';
-import { ENTRAR } from '@/lib/rotas';
+import { ENTRAR, funcoes } from '@/lib/rotas';
 import MenuArea from '@/components/MenuArea';
 import AoVivo from '@/components/AoVivo';
 
@@ -10,9 +10,7 @@ export const metadata = { robots: { index: false, follow: false } };
 export default async function PainelLayout({ children, params }: { children: React.ReactNode; params: Promise<{ painel: string }> }) {
   const a = await exigirPainel((await params).painel);
   const b = a.b;
-  const loja = [['Loja', `${b}/loja`], ['Pedidos', `${b}/pedidos`], ['Painel', a.area === 'dev' ? `${b}/resumo` : b], ['Produtos', `${b}/produtos`],
-    ['Categorias', `${b}/categorias`], ['Relatórios', `${b}/relatorios`], ['Configurações', `${b}/configuracoes`]] as const;
-  const menu = a.area === 'dev' ? [['Dev', b], ...loja, ['Auditoria', `${b}/auditoria`], ['Segurança', `${b}/seguranca`]] as const : loja;
+  const menu = funcoes(a.area).map(([t, h]) => [t, h] as const);
   // tempo real da loja: o banco só deixa o Dev assinar depois da confirmação 2FA da loja
   const vivo = a.area === 'loja' || (await temStepup(a.supabase, a.user.id, a.sessaoId, 'loja'));
   return (

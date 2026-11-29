@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { adminLogado, destinoMfa } from '@/lib/admin';
 import { createClient } from '@/lib/supabase/server';
 import { auditar, permitir } from '@/lib/protecao';
-import { verificarTotp, usarRecuperacao } from '@/lib/mfa';
+import { gravarModoDev, verificarTotp, usarRecuperacao } from '@/lib/mfa';
 import { ENTRAR, PAINEL, areaDaRole } from '@/lib/rotas';
 
 // Etapa 1: e-mail + senha. A mensagem de erro é a mesma para senha errada e para quem não é admin (não revela quem é admin).
@@ -43,6 +43,7 @@ export async function verificarCodigo(f: FormData) {
     redirect(`${ENTRAR}/2fa?erro=${r === 'reuso' ? 'reuso' : '1'}`);
   }
   await auditar('mfa_ok', { user: user.id, rota: `${ENTRAR}/2fa` });
+  if (area === 'dev') await gravarModoDev(user.id, 'avancado'); // login do painel com 2FA = Modo Avançado
   redirect(PAINEL[area]);
 }
 

@@ -62,3 +62,12 @@ export async function usarRecuperacao(uid: string, codigo: string): Promise<bool
   for (const f of data?.factors ?? []) await servico.auth.admin.mfa.deleteFactor({ id: f.id, userId: uid });
   return true;
 }
+
+// Modo do Dev (migração 024): pela API o Dev só vai ao Modo Cliente; o Avançado é gravado aqui, pela chave do servidor,
+// e SÓ depois de um código 2FA novo (troca de modo ou login do painel). Sair do painel volta ao Cliente.
+export async function gravarModoDev(uid: string, modo: 'avancado' | 'cliente') {
+  const r = await clienteServico()?.from('profiles').update({ admin_mode: modo }).eq('id', uid).eq('role', 'dev').select('id');
+  if (!r || r.error || !r.data.length) return false; // não é Dev (ou falhou): nada muda
+  await auditar('modo', { user: uid, detalhe: { modo, mfa: modo === 'avancado' } });
+  return true;
+}

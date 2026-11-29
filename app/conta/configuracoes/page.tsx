@@ -27,6 +27,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
   const provedor = user.app_metadata?.provider === 'google' ? 'Google' : String(user.app_metadata?.provider ?? 'e-mail');
   const admin = !!areaDaRole(perfil?.role); // só admins (Loja e Dev) veem o seletor de modo
   const avancado = perfil?.admin_mode !== 'cliente';
+  const pedeCodigo = perfil?.role === 'dev' && !avancado; // Dev ligando o Avançado: código 2FA na hora
   const msg = (s: string) => (secao === s && erro && ERROS[erro] ? <p className="nota" role="alert">{ERROS[erro]}</p> : null);
 
   return (
@@ -118,8 +119,15 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
                   : <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>}
               </span>
               <span><b>{avancado ? 'MODO AVANÇADO' : 'MODO CLIENTE'}</b><br /><small className="nota">{avancado ? 'Ferramentas do painel liberadas conforme o seu perfil.' : 'Você vê o site como um cliente; o painel fica fechado.'}</small></span>
-              <BotaoEnviar pendente="Trocando…">{avancado ? 'Usar Modo Cliente' : 'Usar Modo Avançado'}</BotaoEnviar>
+              {pedeCodigo && (
+                <span className="modo-codigo">
+                  <label htmlFor="m-cod">Código 2FA</label>
+                  <input id="m-cod" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required placeholder="000000" />
+                </span>
+              )}
+              <BotaoEnviar pendente={pedeCodigo ? 'Conferindo…' : 'Trocando…'}>{avancado ? 'Usar Modo Cliente' : pedeCodigo ? 'Confirmar e usar Modo Avançado' : 'Usar Modo Avançado'}</BotaoEnviar>
             </form>
+            {pedeCodigo && <p className="nota">Para ligar o Modo Avançado, digite o código do seu app autenticador. Ao sair do painel, você volta ao Modo Cliente.</p>}
             {avancado && <p className="nota"><a href={ENTRAR}>Abrir o painel</a></p>}
           </section>
         )}

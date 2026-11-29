@@ -23,4 +23,8 @@ export const ERROS: Record<string, string> = {
   limite: `Você chegou ao limite de ${LIMITE_ENDERECOS} endereços. Remova um para adicionar outro.`,
   falha: 'Não foi possível salvar agora. Tente novamente.',
   perfil: 'Confira o nome e o telefone (8 a 20 dígitos).',
+  codigo: 'Código inválido ou expirado. Digite os 6 dígitos do app autenticador.',
+  reuso: 'Esse código já foi usado. Espere o próximo aparecer no app.',
+  bloqueado: 'Muitas tentativas seguidas. Por segurança, espere 15 minutos.',
+  sem2fa: 'Sua conta ainda não tem 2FA. Entre pelo login do painel para ativar.',
 };

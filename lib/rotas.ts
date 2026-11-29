@@ -26,3 +26,26 @@ export function decidir(area: Area, s: Sessao, stepup?: { exigido: boolean; tem:
   if (stepup?.exigido && !stepup.tem) return 'stepup';
   return 'ok';
 }
+
+// Funções de cada área (menu do painel e início do Dev). O Dev tem TODAS: as da loja (pedem a confirmação 2FA da loja)
+// e as só dele (pedem a confirmação de risco). [rótulo, caminho, descrição, confirmação 2FA do Dev]
+export type Funcao = readonly [string, string, string, 'loja' | 'risco' | null];
+export function funcoes(area: Area): Funcao[] {
+  const b = PAINEL[area];
+  const loja: Funcao[] = [
+    ['Loja', `${b}/loja`, 'Quadro dos pedidos do dia: aceitar, preparar, despachar e dar baixa.', 'loja'],
+    ['Pedidos', `${b}/pedidos`, 'Todos os pedidos, com busca e detalhes.', 'loja'],
+    ['Painel', area === 'dev' ? `${b}/resumo` : b, 'Resumo de vendas do dia e do mês.', 'loja'],
+    ['Produtos', `${b}/produtos`, 'Cardápio: preços, fotos e disponibilidade.', 'loja'],
+    ['Categorias', `${b}/categorias`, 'Seções do cardápio e a ordem delas.', 'loja'],
+    ['Relatórios', `${b}/relatorios`, 'Vendas por dia e por mês, com exportação em CSV.', 'loja'],
+    ['Configurações', `${b}/configuracoes`, 'Horários, entregadores, conta e senha.', 'loja'],
+  ];
+  if (area === 'loja') return loja;
+  return [
+    ['Dev', b, 'Início da área Dev.', null],
+    ...loja,
+    ['Auditoria', `${b}/auditoria`, 'Acessos ao painel, 2FA, trocas de modo e linha do tempo dos pedidos.', 'risco'],
+    ['Segurança', `${b}/seguranca`, 'Códigos de recuperação e redefinição do 2FA.', 'risco'],
+  ];
+}

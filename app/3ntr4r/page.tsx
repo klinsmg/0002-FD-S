@@ -13,11 +13,13 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   const { erro } = await searchParams;
   const { supabase, user } = await usuarioAtual();
   if (user) {
-    const { data: perfil } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    const { data: perfil } = await supabase.from('profiles').select('role, admin_mode').eq('id', user.id).maybeSingle();
     const area = areaDaRole(perfil?.role);
     if (!area) notFound();
     const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (data?.currentLevel === 'aal2' && temSenha(data.currentAuthenticationMethods)) redirect(PAINEL[area]);
+    // Dev em Modo Cliente entra de novo (senha + 2FA) para ligar o Avançado
+    const fechado = area === 'dev' && perfil?.admin_mode !== 'avancado';
+    if (!fechado && data?.currentLevel === 'aal2' && temSenha(data.currentAuthenticationMethods)) redirect(PAINEL[area]);
   }
   return (
     <main>

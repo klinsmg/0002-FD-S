@@ -65,3 +65,13 @@ test('guarda: role mudada no banco vale na hora (a decisão usa o perfil lido em
   assert.equal(decidir('loja', { ...loja, role: 'customer' }), 'negar');
   assert.equal(decidir('dev', { ...loja, role: 'dev' }), 'ok');
 });
+
+test('funções: o Dev vê TODAS as da loja + as dele; a Loja não vê as do Dev', () => {
+  const { funcoes } = R;
+  const nomes = a => funcoes(a).map(f => f[0]);
+  for (const t of nomes('loja')) assert.ok(nomes('dev').includes(t), `Dev sem ${t}`);
+  for (const t of ['Dev', 'Auditoria', 'Segurança']) { assert.ok(nomes('dev').includes(t)); assert.ok(!nomes('loja').includes(t)); }
+  assert.ok(funcoes('dev').every(f => f[1] === PAINEL.dev || f[1].startsWith(PAINEL.dev + '/')), 'links do Dev na rota do Dev');
+  assert.ok(funcoes('loja').every(f => f[1] === PAINEL.loja || f[1].startsWith(PAINEL.loja + '/')), 'links da Loja na rota da Loja');
+  assert.ok(funcoes('dev').filter(f => f[3] === 'loja').length === funcoes('loja').length, 'cada tela da loja pede a confirmação da loja ao Dev');
+});

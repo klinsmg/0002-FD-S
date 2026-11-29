@@ -1,7 +1,7 @@
 'use server';
 import { adminLogado } from '@/lib/admin';
 import { auditar } from '@/lib/protecao';
-import { gerarRecuperacao } from '@/lib/mfa';
+import { gerarRecuperacao, gravarModoDev } from '@/lib/mfa';
 import { ENTRAR, PAINEL } from '@/lib/rotas';
 
 // Cadastro do TOTP no servidor (a sessão fica em cookie httpOnly, invisível ao navegador).
@@ -24,6 +24,7 @@ export async function confirmarTotp(id: string, codigo: string): Promise<{ erro:
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: id, code: codigo });
   if (error) { await auditar('mfa_falha', { user: user.id, rota: `${ENTRAR}/seguranca`, detalhe: { cadastro: true } }); return { erro: 'Código inválido ou expirado.' }; }
   const codigos = await gerarRecuperacao(user.id);
+  if (area === 'dev') await gravarModoDev(user.id, 'avancado'); // 2FA acabou de ser confirmado
   await auditar('mfa_cadastro', { user: user.id, rota: `${ENTRAR}/seguranca`, detalhe: { recuperacao: !!codigos } });
   return { codigos: codigos ?? [], painel: PAINEL[area] };
 }

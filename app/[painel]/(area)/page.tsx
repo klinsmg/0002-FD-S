@@ -1,23 +1,33 @@
 import Link from 'next/link';
-import { exigirPainel, MINUTOS } from '@/lib/admin';
+import { exigirPainel, temStepup, MINUTOS } from '@/lib/admin';
+import { funcoes } from '@/lib/rotas';
 import Resumo from './resumo-loja';
 
 export const metadata = { title: 'Painel' };
 
-// Início do painel. Loja: o resumo de vendas. Dev: a área Dev (sem dados da loja; cada parte pede a sua confirmação 2FA).
+// Início do painel. Loja: o resumo de vendas. Dev: TODAS as funções (loja + Dev), com o estado da confirmação 2FA de cada grupo.
 export default async function Inicio({ params, searchParams }: { params: Promise<{ painel: string }>; searchParams: Promise<{ p?: string }> }) {
   const a = await exigirPainel((await params).painel);
   if (a.area === 'loja') return <Resumo params={params} searchParams={searchParams} />;
-  const b = a.b;
+  const [loja, risco] = await Promise.all([temStepup(a.supabase, a.user.id, a.sessaoId, 'loja'), temStepup(a.supabase, a.user.id, a.sessaoId, 'risco')]);
+  const lista = funcoes('dev').filter(f => f[3]);
+  const grupos = [
+    { tit: 'Loja', itens: lista.filter(f => f[3] === 'loja'), livre: loja, prazo: MINUTOS.loja },
+    { tit: 'Dev', itens: lista.filter(f => f[3] === 'risco'), livre: risco, prazo: MINUTOS.risco },
+  ];
   return (
     <main>
       <header className="pg-cab wrap"><p className="script">painel</p><h1>Área <em>Dev</em></h1></header>
       <div className="wrap conta-caixa">
-        <ul className="canais">
-          <li><b><Link href={`${b}/loja`}>Loja</Link></b><span>Quadro, pedidos, produtos, relatórios e configurações. Pede um código 2FA novo (vale {MINUTOS.loja} min).</span></li>
-          <li><b><Link href={`${b}/auditoria`}>Auditoria</Link></b><span>Acessos ao painel, 2FA e linha do tempo dos pedidos. Ação de risco: código novo (vale {MINUTOS.risco} min).</span></li>
-          <li><b><Link href={`${b}/seguranca`}>Segurança</Link></b><span>Códigos de recuperação e redefinição do 2FA. Ação de risco: código novo (vale {MINUTOS.risco} min).</span></li>
-        </ul>
+        {grupos.map(g => (
+          <section key={g.tit} aria-labelledby={`t-${g.tit}`}>
+            <h2 className="conta-tit" id={`t-${g.tit}`}>{g.tit}</h2>
+            <p className="nota" role="status">{g.livre ? 'Confirmação 2FA ativa nesta sessão.' : `Pede um código 2FA novo ao abrir (vale ${g.prazo} min).`}</p>
+            <ul className="canais">
+              {g.itens.map(([t, h, d]) => <li key={h}><b><Link href={h}>{t}</Link></b><span>{d}</span></li>)}
+            </ul>
+          </section>
+        ))}
       </div>
     </main>
   );

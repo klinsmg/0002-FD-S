@@ -612,6 +612,8 @@ console.log('24) Loja x Dev no banco, Modo Cliente, confirmação 2FA, anti-reus
 {
   await su();
   // a seção 22 reaplicou a 019 (is_admin antigo): reverter e reaplicar a 023 deixa o banco no estado atual
+  // (a 024 sai antes e volta na seção 25)
+  check('rollback 024 aplica', !(await erro(() => db.exec(readFileSync(fileURLToPath(new URL('../../supabase/rollback/024_down.sql', import.meta.url)), 'utf8')))));
   const D23 = fileURLToPath(new URL('../../supabase/rollback/023_down.sql', import.meta.url));
   check('rollback 023 aplica', !(await erro(() => db.exec(readFileSync(D23, 'utf8')))));
   check('023 reaplica depois do rollback', !(await erro(() => db.exec(readFileSync(DIR + '023_papeis_2fa.sql', 'utf8')))));
@@ -706,6 +708,40 @@ console.log('24) Loja x Dev no banco, Modo Cliente, confirmação 2FA, anti-reus
   check('anônimo: nada de 2FA, auditoria ou modo', !!(await erro(() => q('select public.mfa_recovery_left($1)', [DV]))) && !!(await erro(() => q('select * from public.admin_audit'))) && !!(await erro(() => q(`select public.set_admin_mode('cliente')`))));
   await su();
   check("limites 'painel' e 'stepup' existem", (await q(`select public.access_check('painel','203.0.113.9','',null) a, public.access_check('stepup','203.0.113.9','',null) b`))[0].a === true);
+  await su();
+}
+
+console.log('25) Dev em Modo Cliente por padrão; Modo Avançado do Dev só pelo servidor, depois do 2FA (024)');
+{
+  await su();
+  check('024 aplica', !(await erro(() => db.exec(readFileSync(DIR + '024_dev_modo_cliente.sql', 'utf8')))));
+  const LJ = P(70), DV = P(71), NV = P(73);
+  const sess = async (sub, aal = 'aal2') => { await db.exec('reset role'); await db.exec('set role authenticated'); await db.query("select set_config('request.jwt.claim.sub',$1,false)", [sub]); await db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({ role: 'authenticated', sub, aal, session_id: '00000000-0000-0000-0000-0000000000a1' })]); };
+  const modo = async id => { await su(); return (await q('select admin_mode m from public.profiles where id=$1', [id]))[0].m; };
+  check('Dev existente passa ao Modo Cliente', (await modo(DV)) === 'cliente');
+  await sess(DV);
+  check('Dev em Modo Cliente: sem área Dev', (await q('select public.is_dev() v'))[0].v === false);
+  check('Dev NÃO liga o Modo Avançado pela API', /forbidden/.test((await erro(() => q(`select public.set_admin_mode('avancado')`))) ?? ''));
+  await sess(DV);
+  const upd = await erro(() => q(`update public.profiles set admin_mode='avancado' where id=$1`, [DV]));
+  check('Dev NÃO liga o Avançado por update direto', upd !== null || (await modo(DV)) === 'cliente');
+  await su();
+  await q(`update public.profiles set admin_mode='avancado' where id=$1`, [DV]); // o servidor, depois do código 2FA
+  await sess(DV);
+  check('Avançado gravado pelo servidor: área Dev em aal2', (await q('select public.is_dev() v'))[0].v === true);
+  check('Dev volta ao Modo Cliente sozinho', (await q(`select public.set_admin_mode('cliente') v`))[0].v === 'cliente');
+  await sess(LJ);
+  check('Loja continua trocando de modo sozinha', (await q(`select public.set_admin_mode('cliente') v`))[0].v === 'cliente' && (await q(`select public.set_admin_mode('avancado') v`))[0].v === 'avancado');
+  await su();
+  await db.query(`insert into auth.users (id, email) values ($1,'novo-dev@x.com')`, [NV]);
+  await q(`update public.profiles set admin_mode='avancado', role='admin' where id=$1`, [NV]);
+  await q(`update public.profiles set role='dev' where id=$1`, [NV]);
+  check('quem vira Dev começa em Modo Cliente', (await modo(NV)) === 'cliente');
+  await q(`update public.profiles set admin_mode='avancado' where id=$1`, [DV]);
+  await q(`update public.profiles set full_name='x' where id=$1`, [DV]);
+  check('editar o perfil não derruba o modo do Dev', (await modo(DV)) === 'avancado');
+  check('rollback 024 aplica', !(await erro(() => db.exec(readFileSync(fileURLToPath(new URL('../../supabase/rollback/024_down.sql', import.meta.url)), 'utf8')))));
+  check('024 reaplica (idempotente)', !(await erro(() => db.exec(readFileSync(DIR + '024_dev_modo_cliente.sql', 'utf8')))) && !(await erro(() => db.exec(readFileSync(DIR + '024_dev_modo_cliente.sql', 'utf8')))));
   await su();
 }
 
