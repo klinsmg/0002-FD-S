@@ -16,11 +16,10 @@ export const PAGAMENTO: Record<string, string> = { cash: 'Dinheiro', pix: 'Pix',
 //  3. a rota tem que ser a da role (Dev -> PAINEL.dev, Loja -> PAINEL.loja). Qualquer outro caso: 404 genérico + auditoria.
 // O RLS do banco (is_admin / is_dev, migração 023) é a trava final, com as mesmas regras.
 // Limite conhecido: sessão encerrada em outro lugar vale até o JWT vencer (até 1 h), igual ao que o próprio RLS aceita.
-export type Escopo = 'loja' | 'risco';
-export const MINUTOS: Record<Escopo, number> = {
-  risco: Number(process.env.STEPUP_MINUTOS) || 5,
-  loja: Number(process.env.STEPUP_LOJA_MINUTOS) || 30,
-};
+// Confirmação 2FA (step-up): só para as ações de ALTO RISCO do Dev (auditoria, segurança). As telas da loja abrem direto
+// no Modo Dev, que já exige senha + 2FA, role 'dev' no banco, e-mail em ADMIN_DEV_EMAILS e código 2FA para ligar (025).
+export type Escopo = 'risco';
+export const MINUTOS: Record<Escopo, number> = { risco: Number(process.env.STEPUP_MINUTOS) || 5 };
 
 type Cliente = Awaited<ReturnType<typeof createClient>>;
 
@@ -76,11 +75,11 @@ export async function exigirPainel(seg: string) {
   return { supabase, user: { id: c.sub, email: c.email ?? '' }, area, b: PAINEL[area], sessaoId: String(c.session_id ?? '') };
 }
 
-// Confirmação 2FA válida nesta sessão? 'risco' também vale para 'loja' (é a mais forte).
+// Confirmação 2FA de risco válida nesta sessão?
 export async function temStepup(supabase: Cliente, uid: string, sessaoId: string, escopo: Escopo) {
   if (!sessaoId) return false;
   const { data } = await supabase.from('admin_stepup').select('id').eq('user_id', uid).eq('session_id', sessaoId)
-    .in('scope', escopo === 'loja' ? ['loja', 'risco'] : ['risco']).gt('expires_at', new Date().toISOString()).limit(1);
+    .eq('scope', escopo).gt('expires_at', new Date().toISOString()).limit(1);
   return !!data?.length;
 }
 
@@ -92,12 +91,8 @@ async function pedirStepup(a: { supabase: Cliente; user: { id: string }; b: stri
   redirect(`${a.b}/confirmar?escopo=${escopo}${para}`);
 }
 
-// Telas da loja: Loja direto; Dev só com confirmação 2FA recente (escopo 'loja').
-export async function exigirLoja(seg: string) {
-  const a = await exigirPainel(seg);
-  if (a.area === 'dev') await pedirStepup(a, 'loja');
-  return a;
-}
+// Telas da loja: Loja e Dev (no Modo Dev) abrem direto.
+export const exigirLoja = exigirPainel;
 
 // Telas só do Dev. risco = pede um código 2FA novo antes (auditoria, segurança).
 export async function exigirDev(seg: string, risco = false) {
@@ -108,20 +103,17 @@ export async function exigirDev(seg: string, risco = false) {
 }
 
 // Server Actions e rotas da loja (sem segmento de página): mesma regra, decidida pela role do banco.
-// Sem lançar: null = sem acesso (404); stepup = Dev sem a confirmação da loja. Usado também pelo CSV (route handler).
+// Sem lançar: null = sem acesso (404). Usado também pelo CSV (route handler).
 export async function acessoLoja() {
   const { supabase, c, perfil } = await sessao();
   const area = areaDaRole(perfil?.role);
   if (!c || !area || perfil?.admin_mode !== 'avancado' || !temSenha(c.amr) || c.aal !== 'aal2') return null;
-  const a = { supabase, user: { id: c.sub, email: c.email ?? '' }, area, b: PAINEL[area], sessaoId: String(c.session_id ?? '') };
-  if (area === 'dev' && !(await temStepup(supabase, a.user.id, a.sessaoId, 'loja'))) return { ...a, stepup: true as const };
-  return { ...a, stepup: false as const };
+  return { supabase, user: { id: c.sub, email: c.email ?? '' }, area, b: PAINEL[area], sessaoId: String(c.session_id ?? '') };
 }
 
 export async function exigirAcaoLoja() {
   const a = await acessoLoja();
   if (!a) notFound();
-  if (a.stepup) redirect(`${a.b}/confirmar?escopo=loja&para=${encodeURIComponent(a.b)}`);
   return a;
 }
 

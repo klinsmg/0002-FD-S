@@ -745,4 +745,34 @@ console.log('25) Dev em Modo Cliente por padrão; Modo Avançado do Dev só pelo
   await su();
 }
 
+console.log('26) Modo Dev: loja sem confirmação 2FA extra; o resto das travas continua (025)');
+{
+  await su();
+  check('025 aplica', !(await erro(() => db.exec(readFileSync(DIR + '025_dev_loja_sem_stepup.sql', 'utf8')))));
+  const LJ = P(70), DV = P(71), CU = P(72);
+  const sess = async (sub, aal = 'aal2', sid = '00000000-0000-0000-0000-0000000000b9') => { await db.exec('reset role'); await db.exec('set role authenticated'); await db.query("select set_config('request.jwt.claim.sub',$1,false)", [sub]); await db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({ role: 'authenticated', sub, aal, session_id: sid })]); };
+  const adm = async () => (await q('select public.is_admin() v'))[0].v;
+  const pedidos = () => n('select count(*) n from public.orders');
+  await q('delete from public.admin_stepup where user_id=$1', [DV]);
+  await q(`update public.profiles set admin_mode='avancado' where id=$1`, [DV]);
+  await sess(DV);
+  check('Dev no Modo Dev (aal2): loja liberada SEM confirmação extra', (await adm()) === true && (await pedidos()) > 0);
+  await sess(DV, 'aal1');
+  check('Dev só com senha (aal1): sem loja', (await adm()) === false && (await pedidos()) === 0);
+  await su();
+  await q(`update public.profiles set admin_mode='cliente' where id=$1`, [DV]);
+  await sess(DV);
+  check('Dev em Modo Cliente: sem loja', (await adm()) === false && (await pedidos()) === 0);
+  await sess(LJ);
+  check('Loja continua igual', (await adm()) === true);
+  await sess(CU);
+  check('cliente continua sem loja', (await adm()) === false && (await pedidos()) === 0);
+  await como('anon');
+  check('visitante continua lendo o cardápio (políticas com is_admin)', (await n('select count(*) n from public.products')) > 0);
+  await su();
+  check('rollback 025 aplica', !(await erro(() => db.exec(readFileSync(fileURLToPath(new URL('../../supabase/rollback/025_down.sql', import.meta.url)), 'utf8')))));
+  check('025 reaplica (idempotente)', !(await erro(() => db.exec(readFileSync(DIR + '025_dev_loja_sem_stepup.sql', 'utf8')))) && !(await erro(() => db.exec(readFileSync(DIR + '025_dev_loja_sem_stepup.sql', 'utf8')))));
+  await su();
+}
+
 console.log(`\nResultado: ${ok} ok, ${f} falhas`); process.exit(f ? 1 : 0);

@@ -66,12 +66,18 @@ test('guarda: role mudada no banco vale na hora (a decisão usa o perfil lido em
   assert.equal(decidir('dev', { ...loja, role: 'dev' }), 'ok');
 });
 
-test('funções: o Dev vê TODAS as da loja + as dele; a Loja não vê as do Dev', () => {
-  const { funcoes } = R;
-  const nomes = a => funcoes(a).map(f => f[0]);
+test('funções: o Dev vê TODAS as da loja + as dele; só as de alto risco pedem 2FA; menu em grupos', () => {
+  const { funcoes, GRUPOS } = R;
+  const nomes = a => funcoes(a).map(f => f.t);
   for (const t of nomes('loja')) assert.ok(nomes('dev').includes(t), `Dev sem ${t}`);
-  for (const t of ['Dev', 'Auditoria', 'Segurança']) { assert.ok(nomes('dev').includes(t)); assert.ok(!nomes('loja').includes(t)); }
-  assert.ok(funcoes('dev').every(f => f[1] === PAINEL.dev || f[1].startsWith(PAINEL.dev + '/')), 'links do Dev na rota do Dev');
-  assert.ok(funcoes('loja').every(f => f[1] === PAINEL.loja || f[1].startsWith(PAINEL.loja + '/')), 'links da Loja na rota da Loja');
-  assert.ok(funcoes('dev').filter(f => f[3] === 'loja').length === funcoes('loja').length, 'cada tela da loja pede a confirmação da loja ao Dev');
+  for (const t of ['Início', 'Auditoria', 'Segurança']) { assert.ok(nomes('dev').includes(t)); assert.ok(!nomes('loja').includes(t)); }
+  assert.ok(funcoes('dev').every(f => f.h === PAINEL.dev || f.h.startsWith(PAINEL.dev + '/')), 'links do Dev na rota do Dev');
+  assert.ok(funcoes('loja').every(f => f.h === PAINEL.loja || f.h.startsWith(PAINEL.loja + '/')), 'links da Loja na rota da Loja');
+  assert.deepEqual(funcoes('dev').filter(f => f.risco).map(f => f.t), ['Auditoria', 'Segurança'], 'só alto risco pede 2FA');
+  assert.ok(funcoes('loja').every(f => !f.risco && f.g !== 'Dev'), 'a Loja não tem nada do grupo Dev');
+  for (const a of ['loja', 'dev']) {
+    const g = funcoes(a).map(f => f.g).filter(Boolean);
+    assert.ok(g.every(x => GRUPOS.includes(x)), 'grupo conhecido');
+    assert.deepEqual(g, [...g].sort((x, y) => GRUPOS.indexOf(x) - GRUPOS.indexOf(y)), `${a}: cada grupo junto, na ordem do menu`);
+  }
 });

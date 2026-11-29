@@ -5,7 +5,6 @@ import BotaoEnviar from '@/components/BotaoEnviar';
 export const metadata = { title: 'Confirmar com 2FA' };
 
 const TEXTO: Record<Escopo, string> = {
-  loja: 'Para abrir as telas da loja, confirme com um código novo do autenticador.',
   risco: 'Esta é uma ação de risco. Confirme com um código novo do autenticador.',
 };
 const ERRO: Record<string, string> = {
@@ -17,7 +16,7 @@ const ERRO: Record<string, string> = {
 export default async function Confirmar({ params, searchParams }: { params: Promise<{ painel: string }>; searchParams: Promise<{ escopo?: string; para?: string; erro?: string }> }) {
   const { b } = await exigirDev((await params).painel);
   const q = await searchParams;
-  const escopo: Escopo = q.escopo === 'risco' ? 'risco' : 'loja';
+  const escopo: Escopo = 'risco';
   const para = q.para && (q.para === b || q.para.startsWith(b + '/')) ? q.para : b;
   return (
     <main>

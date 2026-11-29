@@ -11,7 +11,7 @@ import { PAINEL } from '@/lib/rotas';
 export async function confirmarStepup(f: FormData) {
   const a = await exigirPainel(PAINEL.dev.slice(1));
   if (a.area !== 'dev' || !a.sessaoId) notFound();
-  const escopo: Escopo = f.get('escopo') === 'risco' ? 'risco' : 'loja';
+  const escopo: Escopo = 'risco';
   const paraRaw = String(f.get('para') ?? '');
   const para = paraRaw === a.b || paraRaw.startsWith(a.b + '/') ? paraRaw : a.b;
   const volta = `${a.b}/confirmar?escopo=${escopo}&para=${encodeURIComponent(para)}`;

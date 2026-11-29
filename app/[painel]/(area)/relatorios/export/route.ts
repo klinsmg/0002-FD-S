@@ -20,7 +20,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!area) notFound();
   const a = await acessoLoja();
   if (!a || a.b !== PAINEL[area]) { await registrarNegado(`${PAINEL[area]}/relatorios/export`, a?.user.id ?? null); notFound(); }
-  if (a.stepup) return NextResponse.redirect(new URL(`${a.b}/confirmar?escopo=loja&para=${encodeURIComponent(`${a.b}/relatorios`)}`, request.url), 303);
   const supabase = a.supabase;
 
   const tipo = request.nextUrl.searchParams.get('tipo');

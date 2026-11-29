@@ -1009,3 +1009,16 @@ html.rv-on [data-reveal]{transition:opacity .6s cubic-bezier(.2,.7,.2,1),transfo
 .modo-codigo input:focus { border-color: var(--destaque); outline: none; }
 /* menu do painel do Dev (11 itens): no computador quebra em linhas em vez de esconder itens na rolagem; no celular continua rolando */
 @media (min-width: 900px) { .area-adm .area-menu-in { flex-wrap: wrap; overflow-x: visible; } }
+/* menu do painel em grupos (Operação, Cardápio, Resultados, Ajustes, Dev): título pequeno em cima e divisória entre blocos */
+.area-grupo { display: flex; flex-direction: column; flex: none; }
+.area-grupo-it { display: flex; }
+.area-menu-in > * + .area-grupo, .area-grupo + a { border-left: 1px solid var(--linha); margin-left: 4px; padding-left: 4px; }
+.area-grupo-tit { display: none; padding: 8px 14px 0; font: 700 10px/1 var(--fonte-corpo); letter-spacing: .14em; text-transform: uppercase; color: var(--texto-fraco); opacity: .75; }
+.area-2fa { margin-left: 5px; opacity: .7; }
+@media (min-width: 900px) {
+  .area-grupo-tit { display: block; }
+  .area-adm .area-menu-in { align-items: flex-end; row-gap: 2px; }
+  .area-adm .area-menu-in > a, .area-adm .area-menu-in > form button, .area-grupo a { min-height: 42px; padding: 0 11px; }
+  .area-grupo-tit { padding-left: 11px; }
+  .area-adm .area-menu .aovivo { min-height: 42px; }
+}

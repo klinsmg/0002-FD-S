@@ -16,7 +16,7 @@ export const ehPainel = (p: string) => [PAINEL.loja, PAINEL.dev, ENTRAR].some(r 
 //   negar  -> 404 genérico (deslogado, cliente, role de outra área, Modo Cliente)
 //   entrar -> login com senha (sessão aberta por Google/link)
 //   mfa    -> código 2FA (ou cadastro dele): senha certa sozinha não abre
-//   stepup -> confirmação 2FA nova (Dev na loja / ação de risco)
+//   stepup -> confirmação 2FA nova (ação de alto risco do Dev)
 export type Decisao = 'ok' | 'negar' | 'entrar' | 'mfa' | 'stepup';
 export type Sessao = { role?: string | null; modo?: string | null; senha: boolean; aal?: string | null } | null;
 export function decidir(area: Area, s: Sessao, stepup?: { exigido: boolean; tem: boolean }): Decisao {
@@ -27,25 +27,27 @@ export function decidir(area: Area, s: Sessao, stepup?: { exigido: boolean; tem:
   return 'ok';
 }
 
-// Funções de cada área (menu do painel e início do Dev). O Dev tem TODAS: as da loja (pedem a confirmação 2FA da loja)
-// e as só dele (pedem a confirmação de risco). [rótulo, caminho, descrição, confirmação 2FA do Dev]
-export type Funcao = readonly [string, string, string, 'loja' | 'risco' | null];
+// Funções de cada área, em grupos (menu do painel, início do Dev e Configurações da conta). O Dev tem TODAS: as da loja
+// abrem direto no Modo Dev; só as de alto risco (risco: true) pedem um código 2FA novo.
+export const GRUPOS = ['Operação', 'Cardápio', 'Resultados', 'Ajustes', 'Dev'] as const;
+export type Grupo = (typeof GRUPOS)[number] | '';
+export type Funcao = { t: string; h: string; d: string; g: Grupo; risco?: boolean };
 export function funcoes(area: Area): Funcao[] {
   const b = PAINEL[area];
   const loja: Funcao[] = [
-    ['Loja', `${b}/loja`, 'Quadro dos pedidos do dia: aceitar, preparar, despachar e dar baixa.', 'loja'],
-    ['Pedidos', `${b}/pedidos`, 'Todos os pedidos, com busca e detalhes.', 'loja'],
-    ['Painel', area === 'dev' ? `${b}/resumo` : b, 'Resumo de vendas do dia e do mês.', 'loja'],
-    ['Produtos', `${b}/produtos`, 'Cardápio: preços, fotos e disponibilidade.', 'loja'],
-    ['Categorias', `${b}/categorias`, 'Seções do cardápio e a ordem delas.', 'loja'],
-    ['Relatórios', `${b}/relatorios`, 'Vendas por dia e por mês, com exportação em CSV.', 'loja'],
-    ['Configurações', `${b}/configuracoes`, 'Horários, entregadores, conta e senha.', 'loja'],
+    { g: 'Operação', t: 'Quadro', h: `${b}/loja`, d: 'Pedidos do dia ao vivo: aceitar, preparar, despachar e dar baixa.' },
+    { g: 'Operação', t: 'Pedidos', h: `${b}/pedidos`, d: 'Todos os pedidos, com busca e detalhes.' },
+    { g: 'Cardápio', t: 'Produtos', h: `${b}/produtos`, d: 'Preços, fotos e disponibilidade.' },
+    { g: 'Cardápio', t: 'Categorias', h: `${b}/categorias`, d: 'Seções do cardápio e a ordem delas.' },
+    { g: 'Resultados', t: 'Resumo', h: area === 'dev' ? `${b}/resumo` : b, d: 'Vendas do dia e do mês.' },
+    { g: 'Resultados', t: 'Relatórios', h: `${b}/relatorios`, d: 'Vendas por dia e por mês, com exportação em CSV.' },
+    { g: 'Ajustes', t: 'Configurações', h: `${b}/configuracoes`, d: 'Horários, entregadores, conta e senha.' },
   ];
   if (area === 'loja') return loja;
   return [
-    ['Dev', b, 'Início da área Dev.', null],
+    { g: '', t: 'Início', h: b, d: 'Visão geral da área Dev.' },
     ...loja,
-    ['Auditoria', `${b}/auditoria`, 'Acessos ao painel, 2FA, trocas de modo e linha do tempo dos pedidos.', 'risco'],
-    ['Segurança', `${b}/seguranca`, 'Códigos de recuperação e redefinição do 2FA.', 'risco'],
+    { g: 'Dev', t: 'Auditoria', h: `${b}/auditoria`, d: 'Acessos ao painel, 2FA, trocas de modo e linha do tempo dos pedidos.', risco: true },
+    { g: 'Dev', t: 'Segurança', h: `${b}/seguranca`, d: 'Códigos de recuperação e redefinição do 2FA.', risco: true },
   ];
 }

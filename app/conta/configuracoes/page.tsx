@@ -122,7 +122,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
                   ? <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" /><path d="M9 12l2 2 4-4" /></svg>
                   : <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>}
               </span>
-              <span><b>{nomeModo}</b><br /><small className="nota">{avancado ? (dev ? 'Loja inteira e as ferramentas Dev (auditoria, segurança), com confirmação 2FA.' : 'Ferramentas do painel liberadas conforme o seu perfil.') : 'Você vê o site como um cliente; o painel fica fechado.'}</small></span>
+              <span><b>{nomeModo}</b><br /><small className="nota">{avancado ? (dev ? 'Loja inteira e as ferramentas Dev. Só auditoria e segurança pedem um código 2FA novo.' : 'Ferramentas do painel liberadas conforme o seu perfil.') : 'Você vê o site como um cliente; o painel fica fechado.'}</small></span>
               {pedeCodigo && (
                 <span className="modo-codigo">
                   <label htmlFor="m-cod">Código 2FA</label>
@@ -135,7 +135,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             {avancado && !dev && <p className="nota"><a href={ENTRAR}>Abrir o painel</a></p>}
             {avancado && dev && (
               <ul className="canais">
-                {funcoes('dev').map(([t, h, d]) => <li key={h}><b><Link href={h}>{t}</Link></b><span>{d}</span></li>)}
+                {funcoes('dev').map(f => <li key={f.h}><b><Link href={f.h}>{f.t}</Link></b><span>{f.d}{f.risco ? ' Pede um código 2FA novo.' : ''}</span></li>)}
               </ul>
             )}
           </section>
