@@ -12,31 +12,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.18"
   }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       access_attempts: {
@@ -67,18 +42,6 @@ export type Database = {
           ip?: string | null
           user_id?: string | null
         }
-        Relationships: []
-      }
-      admin_stepup: {
-        Row: { created_at: string; expires_at: string; id: number; scope: string; session_id: string; user_id: string }
-        Insert: { created_at?: string; expires_at: string; id?: never; scope: string; session_id: string; user_id: string }
-        Update: { created_at?: string; expires_at?: string; id?: never; scope?: string; session_id?: string; user_id?: string }
-        Relationships: []
-      }
-      admin_audit: {
-        Row: { created_at: string; detail: Json | null; event: string; id: number; ip: string | null; route: string | null; user_id: string | null }
-        Insert: { created_at?: string; detail?: Json | null; event: string; id?: never; ip?: string | null; route?: string | null; user_id?: string | null }
-        Update: { created_at?: string; detail?: Json | null; event?: string; id?: never; ip?: string | null; route?: string | null; user_id?: string | null }
         Relationships: []
       }
       addresses: {
@@ -126,6 +89,63 @@ export type Database = {
           street?: string
           user_id?: string
           zip_code?: string
+        }
+        Relationships: []
+      }
+      admin_audit: {
+        Row: {
+          created_at: string
+          detail: Json | null
+          event: string
+          id: number
+          ip: string | null
+          route: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          detail?: Json | null
+          event: string
+          id?: never
+          ip?: string | null
+          route?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: Json | null
+          event?: string
+          id?: never
+          ip?: string | null
+          route?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      admin_stepup: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: number
+          scope: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: never
+          scope: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: never
+          scope?: string
+          session_id?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -319,6 +339,48 @@ export type Database = {
           sort_order?: number
           type?: Database["public"]["Enums"]["extra_type"]
           updated_at?: string
+        }
+        Relationships: []
+      }
+      mfa_recovery_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          id: number
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string
+          id?: never
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          id?: never
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mfa_used_codes: {
+        Row: {
+          code_hash: string
+          used_at: string
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          used_at?: string
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          used_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -627,6 +689,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
         }
         Insert: {
+          admin_mode?: string
           created_at?: string
           full_name?: string | null
           id: string
@@ -634,6 +697,7 @@ export type Database = {
           role?: Database["public"]["Enums"]["app_role"]
         }
         Update: {
+          admin_mode?: string
           created_at?: string
           full_name?: string | null
           id?: string
@@ -821,14 +885,6 @@ export type Database = {
       }
     }
     Functions: {
-      audit_log: { Args: { p_detail: Json; p_event: string; p_ip: string; p_route: string; p_user: string }; Returns: undefined }
-      is_dev: { Args: never; Returns: boolean }
-      mfa_code_once: { Args: { p_hash: string; p_user: string }; Returns: boolean }
-      mfa_recovery_left: { Args: { p_user: string }; Returns: number }
-      mfa_recovery_set: { Args: { p_hashes: string[]; p_user: string }; Returns: number }
-      mfa_recovery_use: { Args: { p_hash: string; p_user: string }; Returns: boolean }
-      set_admin_mode: { Args: { p_mode: string }; Returns: string }
-      stepup_grant: { Args: { p_minutes: number; p_scope: string; p_session: string; p_user: string }; Returns: string }
       access_check: {
         Args: {
           p_action: string
@@ -885,6 +941,16 @@ export type Database = {
         }
       }
       anonymize_customer_data: { Args: { p_user_id: string }; Returns: number }
+      audit_log: {
+        Args: {
+          p_detail: Json
+          p_event: string
+          p_ip: string
+          p_route: string
+          p_user: string
+        }
+        Returns: undefined
+      }
       clean_text: { Args: { max_len: number; t: string }; Returns: string }
       courier_confirm_delivery: {
         Args: { p_delivery_id: string }
@@ -922,6 +988,20 @@ export type Database = {
       }
       is_admin: { Args: never; Returns: boolean }
       is_courier: { Args: never; Returns: boolean }
+      is_dev: { Args: never; Returns: boolean }
+      mfa_code_once: {
+        Args: { p_hash: string; p_user: string }
+        Returns: boolean
+      }
+      mfa_recovery_left: { Args: { p_user: string }; Returns: number }
+      mfa_recovery_set: {
+        Args: { p_hashes: string[]; p_user: string }
+        Returns: number
+      }
+      mfa_recovery_use: {
+        Args: { p_hash: string; p_user: string }
+        Returns: boolean
+      }
       order_status_ok: {
         Args: {
           p_de: Database["public"]["Enums"]["order_status"]
@@ -941,6 +1021,16 @@ export type Database = {
       }
       review_submit: {
         Args: { p_comment: string; p_order_id: string; p_rating: number }
+        Returns: string
+      }
+      set_admin_mode: { Args: { p_mode: string }; Returns: string }
+      stepup_grant: {
+        Args: {
+          p_minutes: number
+          p_scope: string
+          p_session: string
+          p_user: string
+        }
         Returns: string
       }
     }
@@ -1081,9 +1171,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       app_role: ["customer", "admin", "dev"],
