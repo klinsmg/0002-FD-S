@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { usuarioAtual } from '@/lib/supabase/server';
 import { ERROS, LIMITE_ENDERECOS, cep } from '@/lib/conta';
-import CamposEndereco from '@/components/CamposEndereco';
+import EnderecoModal from '@/components/EnderecoModal';
 import { salvarPerfil, sair, trocarModo } from '../actions';
 import { ENTRAR, funcoes } from '@/lib/rotas';
 import { ehDev } from '@/lib/regras';
@@ -23,8 +23,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
     supabase.from('profiles').select('full_name, phone, role, admin_mode').eq('id', user.id).maybeSingle(),
     supabase.from('addresses').select('*').eq('user_id', user.id).order('is_default', { ascending: false }).order('created_at'),
   ]);
-  const atual = lista?.find(a => a.id === editar);
-  const cheio = !atual && (lista?.length ?? 0) >= LIMITE_ENDERECOS; // editar continua liberado no limite
+  const cheio = (lista?.length ?? 0) >= LIMITE_ENDERECOS; // no limite só o botão de adicionar trava (editar continua)
   const provedor = user.app_metadata?.provider === 'google' ? 'Google' : String(user.app_metadata?.provider ?? 'e-mail');
   // Modo Dev completo: role 'dev' no banco + e-mail em ADMIN_DEV_EMAILS + 2FA ativo. Faltando qualquer um, a seção nem aparece.
   const tem2fa = !!(await supabase.auth.mfa.listFactors()).data?.totp.some(t => t.status === 'verified');
@@ -59,46 +58,40 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
         </section>
 
         <section id="enderecos" aria-labelledby="t-end">
-          <h2 className="conta-tit" id="t-end">Endereços</h2>
-          <p className="nota">Até {LIMITE_ENDERECOS} endereços ({lista?.length ?? 0} de {LIMITE_ENDERECOS} usados). O padrão é o que usamos primeiro nas entregas.</p>
+          <div className="end-cab">
+            <h2 className="conta-tit" id="t-end">Endereços</h2>
+            {cheio
+              ? <button type="button" className="btn btn-p" disabled>Adicionar endereço</button>
+              : <EnderecoModal action={createAddress} titulo="Novo endereço" rotulo="+ Adicionar endereço" enviar="Adicionar endereço" padrao={!lista?.length}
+                  v={{ label: 'Casa', zip_code: '', street: '', number: '', complement: '', district: '', city: 'Itapevi', state: 'SP', reference: '' }}
+                  aberto={secao === 'enderecos' && !!erro && erro !== 'limite' && !editar} erro={msg('enderecos')} />}
+          </div>
+          <p className="nota">{lista?.length ?? 0} de {LIMITE_ENDERECOS} endereços. O padrão é o que usamos primeiro nas entregas.</p>
+          {secao === 'enderecos' && erro === 'limite' && msg('enderecos')}
           {lista?.length ? (
-            <ul className="canais">
+            <ul className="end-lista">
               {lista.map(a => (
-                <li key={a.id}>
-                  <b>{a.label}{a.is_default ? ' · padrão' : ''}</b>
-                  <span>
-                    {a.street}, {a.number}{a.complement ? ` – ${a.complement}` : ''} · {a.district} · {a.city}/{a.state} · {cep(a.zip_code)}
-                    {a.reference ? ` (${a.reference})` : ''}
-                  </span>
-                  <span className="conta-acoes">
-                    <Link href={`/conta/configuracoes?editar=${a.id}#enderecos`}>Editar</Link>
+                <li key={a.id} className={`end-card${a.is_default ? ' end-padrao' : ''}`}>
+                  <div className="end-topo">
+                    <b>{a.label}</b>
+                    {a.is_default && <span className="end-tag">Padrão</span>}
+                  </div>
+                  <p className="end-l1">{a.street}, {a.number}{a.complement ? ` – ${a.complement}` : ''}</p>
+                  <p className="end-l2">{a.district} · {a.city}/{a.state} · CEP {cep(a.zip_code)}</p>
+                  {a.reference && <p className="end-l2">Ref.: {a.reference}</p>}
+                  <div className="conta-acoes end-acoes">
+                    <EnderecoModal action={updateAddress} titulo={`Editar "${a.label}"`} rotulo="Editar" enviar="Salvar alterações" id={a.id} padrao={a.is_default} className=""
+                      v={{ label: a.label, zip_code: cep(a.zip_code), street: a.street, number: a.number, complement: a.complement ?? '', district: a.district, city: a.city, state: a.state, reference: a.reference ?? '' }}
+                      aberto={editar === a.id && !!erro} erro={editar === a.id ? msg('enderecos') : null} />
                     {!a.is_default && <form action={setDefaultAddress}><input type="hidden" name="id" value={a.id} /><button type="submit">Tornar padrão</button></form>}
                     <Confirmar action={deleteAddress} mensagem={`Remover o endereço ${a.street}, ${a.number}?`} detalhe={`"${a.label}" sai da sua lista de endereços.`} rotulo="Remover"><input type="hidden" name="id" value={a.id} /><button type="submit">Remover</button></Confirmar>
-                  </span>
+                  </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="nota">Nenhum endereço salvo ainda.</p>
+            <p className="nota">Nenhum endereço salvo ainda. Use “Adicionar endereço” para cadastrar o primeiro.</p>
           )}
-
-          <h3 className="conta-sub">{atual ? 'Editar endereço' : 'Novo endereço'}</h3>
-          {msg('enderecos')}
-          {/* key: ao trocar de endereço o formulário recomeça com os valores certos */}
-          <form className="form" action={atual ? updateAddress : createAddress} key={atual?.id ?? 'novo'}>
-            {atual && <input type="hidden" name="id" value={atual.id} />}
-            {cheio && <p className="nota" role="status">Você chegou ao limite de {LIMITE_ENDERECOS} endereços. Remova um para adicionar outro.</p>}
-            {/* fieldset desabilitado: no limite, nenhum campo nem o botão de adicionar funcionam (o servidor e o banco também recusam) */}
-            <fieldset className="form-grupo" disabled={cheio}>
-              <CamposEndereco v={{
-                label: atual?.label ?? 'Casa', zip_code: atual ? cep(atual.zip_code) : '', street: atual?.street ?? '', number: atual?.number ?? '',
-                complement: atual?.complement ?? '', district: atual?.district ?? '', city: atual?.city ?? 'Itapevi', state: atual?.state ?? 'SP', reference: atual?.reference ?? '',
-              }} />
-              <label className="conta-check"><input type="checkbox" name="is_default" defaultChecked={atual?.is_default ?? !lista?.length} /> Usar como endereço padrão</label>
-              <BotaoEnviar pendente="Salvando…">{atual ? 'Salvar alterações' : 'Adicionar endereço'}</BotaoEnviar>
-            </fieldset>
-            {atual && <Link className="nota" href="/conta/configuracoes#enderecos">Cancelar edição</Link>}
-          </form>
         </section>
 
         <section id="seguranca" aria-labelledby="t-seg">
