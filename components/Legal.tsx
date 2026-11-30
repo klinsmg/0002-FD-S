@@ -7,7 +7,7 @@ import { migalhaLd, json } from '@/lib/seo';
 export type Bloco = string | { h3: string } | { lista: string[] } | { tabela: { cab: string[]; linhas: string[][] } };
 export type Secao = { id: string; titulo: string; blocos: Bloco[] };
 
-export const REVISAO = '3 de novembro de 2026';
+export const REVISAO = '30 de novembro de 2026';
 
 const docs: [string, string][] = [
   ['/politica-de-privacidade', 'Política de privacidade'],

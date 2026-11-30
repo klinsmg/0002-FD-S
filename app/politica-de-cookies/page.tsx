@@ -3,7 +3,7 @@ import { info } from '@/lib/info';
 
 export const metadata = {
   title: 'Cookies da Lanchonete em Itapevi',
-  description: 'Como o site do MDogão Itapevi usa o armazenamento do navegador: aviso de cookies e pedido em andamento, sem cookies de publicidade nem rastreamento.',
+  description: 'Cookies do MDogão Itapevi: só os necessários para login, segurança e o pedido em andamento, sem publicidade nem rastreamento.',
 };
 
 const secoes: Secao[] = [
@@ -23,13 +23,13 @@ const secoes: Secao[] = [
         linhas: [
           ['sb-…-auth-token', 'Manter você conectado à sua conta', 'Sessão de login (protegida: o JavaScript da página não consegue ler)', 'Até sair da conta; sem "Manter conectado", até fechar o navegador', 'Cookie, estritamente necessário'],
           ['manter', 'Lembrar se você marcou "Manter conectado"', '0 ou 1', 'Até sair da conta', 'Cookie, estritamente necessário'],
-          ['voltar', 'Voltar ao cardápio depois do login, sem perder o pedido', 'O texto "cardapio"', '10 minutos', 'Cookie, estritamente necessário'],
+          ['voltar', 'Voltar à página certa depois do login (cardápio, app do entregador ou tela da cozinha), sem perder o pedido', 'O texto "cardapio", "entregador" ou "cozinha"', '10 minutos', 'Cookie, estritamente necessário'],
           ['disp', 'Segurança: identificar o aparelho para limitar tentativas repetidas (pedidos, login) e bloquear abusos', 'Um código aleatório criado por nós; não identifica você nem lê nada do aparelho', '1 ano', 'Cookie, estritamente necessário (segurança)'],
           ['ck', 'Lembrar que você fechou o aviso de cookies', 'Um marcador "visto"', 'Até você limpar os dados do site', 'Armazenamento local, estritamente necessário'],
           ['dogao-pedido', 'Não perder o pedido se você recarregar a página', 'Itens, observações e, se você preencher, nome, forma de recebimento e endereço', 'Até "Limpar pedido" ou limpeza dos dados do site', 'Armazenamento local, estritamente necessário'],
         ],
       } },
-      'Os cookies vão só para o nosso site, e nenhum deles é de publicidade ou rastreamento. O pedido em andamento fica só no seu aparelho até você enviá-lo.',
+      'Os cookies vão só para o nosso site, e nenhum deles é de publicidade ou rastreamento. O pedido que você está montando fica só no seu aparelho até você tocar em "Finalizar pedido"; depois de enviado, ele fica registrado na sua conta (veja a [Política de privacidade](/politica-de-privacidade)).',
       'Por serem estritamente necessários ao funcionamento que você pediu, esses itens não dependem de consentimento prévio.',
     ],
   },
@@ -73,7 +73,7 @@ export default function Cookies() {
     <Legal
       atual="/politica-de-cookies"
       titulo="Política de cookies"
-      sub="O que este site guarda no seu navegador, para quê, e como apagar. Resumo: só o aviso que você fechou e o pedido que você está montando."
+      sub="O que este site guarda no seu navegador, para quê, e como apagar. Resumo: o login da sua conta, um código de segurança, o aviso que você fechou e o pedido que você está montando."
       secoes={secoes}
     />
   );

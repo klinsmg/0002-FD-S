@@ -3,7 +3,7 @@ import { info } from '@/lib/info';
 
 export const metadata = {
   title: 'Termos de Uso da Lanchonete em Itapevi',
-  description: 'Termos de uso do site do MDogão Itapevi: como funciona o pedido pelo cardápio, preços, confirmação e pagamento combinados pelo WhatsApp.',
+  description: 'Termos de uso do MDogão Itapevi: conta com Google, pedido pelo site, confirmação da loja, valores e pagamento combinado com a loja.',
 };
 
 const secoes: Secao[] = [
@@ -16,22 +16,25 @@ const secoes: Secao[] = [
   {
     id: 'site', titulo: 'O que é este site',
     blocos: [
-      'O site apresenta o restaurante, o cardápio, o rodízio e os canais de contato. Ele não tem cadastro, login nem pagamento online, e não cobra nada de você.',
+      'O site apresenta o restaurante, o cardápio, o rodízio e os canais de contato, e permite fazer e acompanhar pedidos com a sua conta. Ele não processa pagamentos e não cobra nada de você pelo uso.',
     ],
   },
   {
     id: 'pedidos', titulo: 'Pedidos pelo cardápio',
     blocos: [
       { h3: '3.1. Como funciona' },
-      'O carrinho serve para você escolher os itens, personalizá-los (ponto da carne, molhos a mais e observações) e ter uma noção dos valores. O pedido só é feito quando você toca em "Enviar pedido pelo WhatsApp" e envia a mensagem para a loja.',
+      'No cardápio, você escolhe os itens e os personaliza (ponto da carne, molhos a mais e observações), escolhe retirada ou entrega e toca em "Finalizar pedido". Para enviar, é preciso entrar com a sua conta Google; o pedido montado não se perde no login. O pedido vai direto para a loja, e você acompanha cada etapa na página do pedido e em "Meus pedidos".',
+      'Para evitar abusos, há limite de pedidos por conta: até 5 por dia, e um intervalo mínimo entre pedidos seguidos.',
       { h3: '3.2. Preços e valores' },
-      'Os totais exibidos são estimativas. Itens sem preço aparecem como "valor a confirmar", e extras sem preço (como alguns molhos) também são confirmados pela loja. A taxa de entrega, quando houver, é informada no atendimento.',
+      'Os valores do carrinho são de referência; o total do pedido é recalculado pelo sistema com os preços vigentes. Itens sem preço aparecem como "valor a confirmar", e extras sem preço (como alguns molhos) também são confirmados pela loja. A taxa de entrega, quando houver, é confirmada pela loja junto com o pedido.',
       { h3: '3.3. Confirmação' },
-      'O pedido só vale depois que a loja o confirmar pelo WhatsApp. Itens podem estar indisponíveis, e a loja pode propor substituições ou ajustes, que você aceita ou não.',
+      'O pedido só vale depois que a loja o confirmar; a confirmação aparece na página do pedido. Itens podem estar indisponíveis, e a loja pode entrar em contato para propor substituições ou ajustes, que você aceita ou não.',
       { h3: '3.4. Pagamento' },
-      'O pagamento é combinado diretamente com a loja pelo WhatsApp. Este site não processa pagamentos.',
+      'A forma de pagamento é combinada diretamente com a loja. Este site não processa pagamentos e não pede nem guarda dados de cartão.',
       { h3: '3.5. Retirada, entrega e alterações' },
-      'Retirada na loja ou entrega no endereço informado. Cancelamentos e alterações devem ser combinados pelo WhatsApp o quanto antes, pois os itens são preparados na hora.',
+      'Retirada na loja ou entrega no endereço informado. Para cancelar ou alterar um pedido, fale com a loja o quanto antes pelos [canais de contato](/contato), pois os itens são preparados na hora. Se a loja cancelar um pedido, ele aparece como cancelado na página do pedido.',
+      { h3: '3.6. Sua conta' },
+      'A conta é pessoal e usa o login do Google: mantenha o acesso à sua conta Google protegido. Você pode corrigir nome, telefone e endereços em "Minha conta" e pedir a exclusão da conta pelo e-mail de contato.',
     ],
   },
   {
@@ -61,7 +64,7 @@ const secoes: Secao[] = [
   {
     id: 'terceiros', titulo: 'Links e serviços de terceiros',
     blocos: [
-      'O site usa ou aponta para serviços de terceiros (WhatsApp, Instagram, Google Maps, ViaCEP). Eles têm termos e políticas próprios, e não nos responsabilizamos pelo funcionamento deles.',
+      'O site usa ou aponta para serviços de terceiros (login do Google, Supabase, WhatsApp, Instagram, Google Maps, ViaCEP). Eles têm termos e políticas próprios, e não nos responsabilizamos pelo funcionamento deles.',
     ],
   },
   {
@@ -91,7 +94,7 @@ export default function Termos() {
     <Legal
       atual="/termos-de-uso"
       titulo="Termos de uso"
-      sub="Regras simples para usar o site e fazer pedidos: como o pedido funciona, o que são valores estimados e como combinamos o pagamento."
+      sub="Regras simples para usar o site e fazer pedidos: como o pedido funciona, como a loja confirma, o que são valores de referência e como combinamos o pagamento."
       secoes={secoes}
     />
   );
