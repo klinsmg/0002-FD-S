@@ -342,6 +342,24 @@ export type Database = {
         }
         Relationships: []
       }
+      kitchen_staff: {
+        Row: {
+          active: boolean
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       mfa_recovery_codes: {
         Row: {
           code_hash: string
@@ -813,10 +831,10 @@ export type Database = {
           id: boolean
           instagram_url: string | null
           menu_notice: string | null
+          name: string
           print_delivery: boolean
           print_enabled: boolean
           print_kitchen: boolean
-          name: string
           updated_at: string
           whatsapp: string
         }
@@ -829,10 +847,10 @@ export type Database = {
           id?: boolean
           instagram_url?: string | null
           menu_notice?: string | null
+          name: string
           print_delivery?: boolean
           print_enabled?: boolean
           print_kitchen?: boolean
-          name: string
           updated_at?: string
           whatsapp: string
         }
@@ -845,10 +863,10 @@ export type Database = {
           id?: boolean
           instagram_url?: string | null
           menu_notice?: string | null
+          name?: string
           print_delivery?: boolean
           print_enabled?: boolean
           print_kitchen?: boolean
-          name?: string
           updated_at?: string
           whatsapp?: string
         }
@@ -903,32 +921,6 @@ export type Database = {
         }
         Returns: boolean
       }
-      admin_list_kitchen: {
-        Args: never
-        Returns: { active: boolean; email: string; name: string; user_id: string }[]
-      }
-      admin_set_kitchen: {
-        Args: { p_active: boolean; p_email: string }
-        Returns: string
-      }
-      kitchen_move: {
-        Args: { p_order: string; p_to: Database["public"]["Enums"]["order_status"] }
-        Returns: string
-      }
-      kitchen_orders: {
-        Args: never
-        Returns: {
-          created_at: string
-          customer_name: string
-          id: string
-          items: Json
-          notes: string
-          order_number: number
-          order_type: string
-          status: Database["public"]["Enums"]["order_status"]
-        }[]
-      }
-      is_kitchen: { Args: never; Returns: boolean }
       admin_list_couriers: {
         Args: never
         Returns: {
@@ -939,7 +931,20 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_list_kitchen: {
+        Args: never
+        Returns: {
+          active: boolean
+          email: string
+          name: string
+          user_id: string
+        }[]
+      }
       admin_set_courier: {
+        Args: { p_active: boolean; p_email: string }
+        Returns: string
+      }
+      admin_set_kitchen: {
         Args: { p_active: boolean; p_email: string }
         Returns: string
       }
@@ -1024,6 +1029,27 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_courier: { Args: never; Returns: boolean }
       is_dev: { Args: never; Returns: boolean }
+      is_kitchen: { Args: never; Returns: boolean }
+      kitchen_move: {
+        Args: {
+          p_order: string
+          p_to: Database["public"]["Enums"]["order_status"]
+        }
+        Returns: string
+      }
+      kitchen_orders: {
+        Args: never
+        Returns: {
+          created_at: string
+          customer_name: string
+          id: string
+          items: Json
+          notes: string
+          order_number: number
+          order_type: string
+          status: Database["public"]["Enums"]["order_status"]
+        }[]
+      }
       mfa_code_once: {
         Args: { p_hash: string; p_user: string }
         Returns: boolean
