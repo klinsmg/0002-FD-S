@@ -18,6 +18,10 @@
   --neutro:#8b7a6a;
   --ok:#3ddc84;
   --erro:#e5484d;
+  --alerta:#e0a23a;       /* conexão caiu, pedido voltou */
+  --confirmado:#7c8cff;   /* etapa: confirmado (aguardando a cozinha) */
+  --confirmado-texto:#9aa6ff;
+  --preparo:#f08a24;      /* etapa: em preparo */
   --fonte-titulo:var(--f-titulo),Impact,sans-serif;
   --fonte-script:var(--f-script),cursive;
   --fonte-corpo:var(--f-corpo),system-ui,sans-serif;

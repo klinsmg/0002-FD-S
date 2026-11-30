@@ -78,9 +78,10 @@ export default async function Home() {
           <h2>Escolha o seu <em>favorito</em></h2>
         </header>
         <div className="cards">
-          {destaques.map(([nome, id, n, alt]) => (
+          {destaques.map(([nome, id, n, alt], i) => (
             <Link key={id} href={`/cardapio#${id}`} className="card" data-reveal>
-              {foto(n, alt, '(min-width:900px) 25vw, 45vw')}
+              {/* o 1º cartão ocupa 2 colunas: pede a foto no dobro do tamanho */}
+              {foto(n, alt, i === 0 ? '(min-width:900px) 50vw, 92vw' : '(min-width:900px) 25vw, 45vw')}
               <h3 className="card-nome">{nome}<i aria-hidden="true">→</i></h3>
             </Link>
           ))}
