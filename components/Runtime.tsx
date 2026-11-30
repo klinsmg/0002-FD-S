@@ -9,13 +9,15 @@ export default function Runtime() {
   useEffect(() => {
     const w = window as unknown as { Alpine?: object };
     if (w.Alpine) return;
-    (async () => {
+    // espera o navegador folgar (até 1,2 s) para não disputar o carregamento inicial com a hidratação
+    const ocioso = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 1200 }) : setTimeout(f, 200));
+    ocioso(async () => {
       const [{ default: Alpine }, { carrinho }] = await Promise.all([import('alpinejs'), import('@/lib/carrinho')]);
       if (w.Alpine) return;
       Alpine.data('carrinho', carrinho);
       w.Alpine = Alpine;
       Alpine.start();
-    })();
+    });
   }, []);
   // Entrada suave dos [data-reveal] ao rolar: IntersectionObserver + transição CSS (globals.css).
   // Antes era GSAP ScrollTrigger: com 238 itens no cardápio, criar os gatilhos travava o celular por ~4 s.

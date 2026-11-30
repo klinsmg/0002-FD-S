@@ -3,6 +3,7 @@ import { horariosLoja } from '@/lib/horarios';
 import Mapa from '@/components/Mapa';
 import { info, wa, mapa } from '@/lib/info';
 import { A } from '@/lib/alp';
+import { migalhaLd, json } from '@/lib/seo';
 
 export const metadata = { title: 'Contato da Lanchonete em Itapevi', description: 'Fale com o MDogão Itapevi pelo WhatsApp, Instagram ou e-mail, ou visite a lanchonete na R. José Michelotti, 146, Itapevi-SP. Horários e mapa.' };
 
@@ -14,6 +15,7 @@ export default async function Contato() {
   const horarios = await horariosLoja();
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json(migalhaLd('Contato', '/contato')) }} />
       <header className="pg-cab wrap">
         <p className="script">contato</p>
         <h1>Fale com a <em>gente</em></h1>

@@ -16,7 +16,7 @@ export const restauranteLd = (linhas: Horario[] | null) => ({
     {
       '@type': ['Restaurant', 'FastFoodRestaurant'], '@id': `${site}/#restaurante`, name: info.nome, url: site,
       description: 'Lanchonete e hamburgueria em Itapevi-SP desde 1995: hambúrgueres artesanais, hot dog (dogão), pastéis, porções e rodízio. Pedido pelo site com entrega ou retirada.',
-      image: [`${site}/img/p18.webp`, `${site}/img/hero-burger.webp`], logo: `${site}/logo-dogao.webp`,
+      image: [`${site}/og.jpg`, `${site}/img/p18.webp`, `${site}/img/hero-burger.webp`], logo: `${site}/logo-dogao.webp`,
       telephone: '+' + info.wa, email: info.email, priceRange: faixa, currenciesAccepted: 'BRL', paymentAccepted: 'Dinheiro, Pix, cartão de crédito, cartão de débito',
       servesCuisine: ['Hambúrguer', 'Hot dog', 'Lanches', 'Pastel', 'Porções', 'Brasileira'],
       address: { '@type': 'PostalAddress', streetAddress: info.rua, addressLocality: 'Itapevi', addressRegion: 'SP', postalCode: '06693-005', addressCountry: 'BR' },
@@ -42,6 +42,15 @@ export const cardapioLd = () => ({
       };
     }),
   })),
+});
+
+// Migalhas (BreadcrumbList): Início > página. Uma por página interna indexável.
+export const migalhaLd = (nome: string, rota: string) => ({
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Início', item: `${site}/` },
+    { '@type': 'ListItem', position: 2, name: nome, item: `${site}${rota}` },
+  ],
 });
 
 export const json = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');

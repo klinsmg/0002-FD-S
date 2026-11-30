@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { migalhaLd, json } from '@/lib/seo';
 
 // Página de documento legal: título, subtítulo, data de revisão, menu dos documentos e seções numeradas (1., 1.1.).
 // Marcação simples nos textos: **negrito** e [texto](/caminho ou mailto:...).
@@ -26,6 +27,7 @@ const inline = (t: string): ReactNode[] =>
 export default function Legal({ atual, titulo, sub, secoes }: { atual: string; titulo: string; sub: string; secoes: Secao[] }) {
   return (
     <main className="legal-pg wrap">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json(migalhaLd(titulo, atual)) }} />
       <header className="legal-cab" id="topo">
         <h1>{titulo}</h1>
         <p className="legal-sub">{sub}</p>

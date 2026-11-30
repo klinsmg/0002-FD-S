@@ -29,7 +29,7 @@ const galeria: [number, string][] = [
 ];
 
 export const metadata = {
-  description: 'MDogão Itapevi: hambúrgueres artesanais, hot dog, pastéis, porções e rodízio em Itapevi-SP. Desde 1995. Veja o cardápio e faça seu pedido pelo site.',
+  description: 'Hambúrguer artesanal, hot dog, pastéis, porções e rodízio em Itapevi-SP desde 1995. Veja o cardápio e faça seu pedido pelo site.',
 };
 
 export default async function Home() {

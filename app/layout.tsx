@@ -26,8 +26,8 @@ export const metadata: Metadata = {
   description: desc,
   applicationName: 'MDogão Itapevi',
   keywords: ['hamburgueria Itapevi', 'lanchonete Itapevi', 'hot dog Itapevi', 'dogão Itapevi', 'lanche delivery Itapevi', 'pastel Itapevi', 'porções Itapevi', 'rodízio de lanches'],
-  openGraph: { title: 'Lanchonete e Hamburgueria em Itapevi - MDogão', description: desc, locale: 'pt_BR', type: 'website', siteName: 'MDogão Itapevi', url: './', images: [{ url: '/img/p18.webp', alt: 'Lanches do MDogão Itapevi' }] },
-  twitter: { card: 'summary_large_image', title: 'Lanchonete e Hamburgueria em Itapevi - MDogão', description: desc, images: ['/img/p18.webp'] },
+  openGraph: { title: 'Lanchonete e Hamburgueria em Itapevi - MDogão', description: desc, locale: 'pt_BR', type: 'website', siteName: 'MDogão Itapevi', url: './', images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'Hot dogs do MDogão Itapevi na tábua, com a logo' }] },
+  twitter: { card: 'summary_large_image', title: 'Lanchonete e Hamburgueria em Itapevi - MDogão', description: desc, images: ['/og.jpg'] },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
   ...(verificacao && { verification: { google: verificacao } }),
 };

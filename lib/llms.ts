@@ -11,6 +11,7 @@ export const IAS = [
   'Google-Extended', 'GoogleOther',
   'PerplexityBot', 'Perplexity-User',
   'GrokBot', 'xAI-Grok', 'Grok-DeepSearch',
+  'Applebot-Extended', 'CCBot',
 ];
 
 const txt = { headers: { 'Content-Type': 'text/plain; charset=utf-8' } };
